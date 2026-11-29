@@ -4,6 +4,8 @@ import { api, errorMessage } from '../api.js';
 import type { OpportunityList, OpportunityViewName } from '../../shared/api.js';
 import type { Opportunity, SourceRecord } from '../../shared/schemas.js';
 import { NOTICE_TYPE_LABELS, SUBMISSION_METHOD_LABELS } from '../../shared/schemas.js';
+import { SCORECARD_RECOMMENDATION_LABELS } from '../../shared/scorecard.js';
+import { formatMoney } from '../format.js';
 import { isNewSince, lastVisit, useDocumentTitle, useFormat, useResource } from '../hooks.js';
 import { ManualAddDialog } from '../components/ManualAddDialog.js';
 import { apiQuery, filterFromParams, MoreFilters, SavedSearches } from '../components/OpportunityToolbar.js';
@@ -52,7 +54,7 @@ export function OpportunitiesPage() {
   // Every filter, as the API and a saved search take it (UX-13).
   const filter = useMemo(() => filterFromParams(new URLSearchParams(paramText)), [paramText]);
   const filterKey = apiQuery(filter).toString();
-  const narrowed = !!(q || closing || sourceId || filter.minScore !== null || filter.service || filter.place);
+  const narrowed = !!(q || closing || sourceId || filter.minScore !== null || filter.minValue !== null || filter.hideNoValue || filter.service || filter.place);
   const sources = useResource<SourceRecord[]>('/api/sources');
   const since = lastVisit();
   const closingId = useId();
@@ -325,6 +327,14 @@ function OpportunityRow({ o, isNew, onChanged, onTellWhy }: { o: Opportunity; is
           <ChangedChip opportunity={o} since={lastVisit()} />
           <DecisionChip decision={o.decision} userDecision={o.userDecision} />
           {o.application ? <ApplicationChip status={o.application.status} /> : null}
+          {typeof o.estimatedValue === 'number' && o.estimatedValue > 0 ? (
+            <Chip tone="neutral">Est. {formatMoney(o.estimatedValue, true)}</Chip>
+          ) : null}
+          {o.scorecard && o.scorecard.recommendation !== 'undecided' ? (
+            <Chip tone={o.scorecard.recommendation === 'bid' ? 'good' : o.scorecard.recommendation === 'no_bid' ? 'bad' : 'warn'}>
+              Scorecard: {SCORECARD_RECOMMENDATION_LABELS[o.scorecard.recommendation]}
+            </Chip>
+          ) : null}
           <span className="how">
             <Icon name={o.submissionMethod === 'email' ? 'send' : o.submissionMethod === 'unknown' ? 'alert' : 'upload'} size={14} />
             <span className="visually-hidden">How to submit: </span>

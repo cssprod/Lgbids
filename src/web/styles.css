@@ -2687,6 +2687,232 @@ form.login-card .btn-block {
 }
 
 /* Wide tables scroll inside their box on phones instead of widening the page. */
-.table-scroll {
+.table-scroll,
+.table-wrap {
   overflow-x: auto;
+}
+
+/* Native Hanzo cloud bar (VITE_HANZO=1 only). */
+.hanzo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 0.65rem 0.95rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+}
+.hanzo-bar-cloud {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+  background: color-mix(in srgb, var(--brand-soft) 45%, var(--surface));
+}
+.hanzo-bar-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.hanzo-bar-info p {
+  margin: 0;
+}
+.hanzo-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Wave 3: Estimate pricing editor */
+.estimate-rate-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.5rem 0 0.75rem;
+}
+.estimate-rate-bar select {
+  width: auto;
+  min-width: 14rem;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.data-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.data-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.estimate-table input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  font-size: var(--text-sm);
+}
+.estimate-table .est-unit {
+  width: 6.5rem;
+}
+.estimate-table .est-num {
+  width: 6.5rem;
+}
+.estimate-table .est-num input {
+  text-align: right;
+}
+.estimate-grand-total {
+  font-size: var(--text-md);
+  color: var(--brand);
+}
+.estimate-footer {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Wave 3: Bid/No-Bid Scorecard */
+.scorecard-banner {
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-sm);
+  margin: 0.5rem 0 0.85rem;
+  font-size: var(--text-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.scorecard-good {
+  background: var(--good-soft);
+  border-color: color-mix(in srgb, var(--good) 40%, var(--border));
+  color: var(--good);
+}
+.scorecard-warn {
+  background: var(--warn-soft);
+  border-color: color-mix(in srgb, var(--warn) 40%, var(--border));
+  color: var(--warn);
+}
+.scorecard-bad {
+  background: var(--bad-soft);
+  border-color: color-mix(in srgb, var(--bad) 40%, var(--border));
+  color: var(--bad);
+}
+.scorecard-factors {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.scorecard-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border);
+}
+.scorecard-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex: 1 1 14rem;
+}
+.rating-group {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+.rating-btn {
+  min-width: 2.1rem;
+  height: 2.1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.rating-btn:hover {
+  border-color: var(--brand);
+}
+.rating-btn.is-active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-contrast);
+}
+.scorecard-decision {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+}
+
+/* Wave 3: Scope items, inline value editor, filter checkbox & Calendar */
+.scope-item-row {
+  justify-content: space-between;
+}
+.scope-add-row {
+  display: grid;
+  grid-template-columns: 1fr 5.5rem 7rem auto;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+@media (max-width: 640px) {
+  .scope-add-row {
+    grid-template-columns: 1fr;
+  }
+}
+.inline-value-edit {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.inline-value-edit input {
+  width: 8.5rem;
+  padding: 0.3rem 0.5rem;
+}
+.filter-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+.cal-event-row {
+  align-items: flex-start;
+}
+.cal-event-row.is-completed {
+  opacity: 0.72;
+}
+.cal-event-check {
+  padding-top: 0.25rem;
+}
+.cal-event-check input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  cursor: pointer;
+}
+.tile-good {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
+}
+.tile-good .tile-value {
+  color: var(--good);
 }

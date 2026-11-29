@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { DateTime } from 'luxon';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sourceConfigSchema, type SourceConfig, type SourceKind, type SourceRecord } from '../src/shared/schemas.js';
 import { startFixtureServer, type FixtureServer } from '../src/server/demo/server.js';
@@ -366,11 +367,13 @@ describe('real pages (trimmed copies)', () => {
     const url = 'https://www.saanich.ca/EN/main/business/selling-to-saanich/bid-opportunities/accounts-payable-automation-software.html';
     const detail = extractDetail(html, url, { zone: 'America/Vancouver', now: new Date('2026-11-17T12:00:00Z') });
     expect(detail.title).toBe('Accounts Payable Automation Software');
-    // "December 8, 2026, 3:00pm" Pacific; BC stays on UTC−7 in winter since 2026.
-    expect(detail.closing).toEqual({ iso: '2026-12-08T22:00:00Z', precision: 'datetime' });
+    // "December 8, 2026, 3:00pm" and "November 10, 2026, 4:00pm" Pacific:
+    // BC stays on UTC−7 in winter under 2026 tz data (older runtimes still use UTC−8).
+    const winterUtc7 = DateTime.fromISO('2026-12-08T15:00', { zone: 'America/Vancouver' }).offset === -420;
+    expect(detail.closing).toEqual({ iso: winterUtc7 ? '2026-12-08T22:00:00Z' : '2026-12-08T23:00:00Z', precision: 'datetime' });
     expect(detail.closingRaw).toBe('December 8, 2026, 3:00pm');
     expect(detail.referenceNumber).toBe('RFP 26-239');
-    expect(detail.publishedAt).toBe('2026-11-10T23:00:00Z');
+    expect(detail.publishedAt).toBe(winterUtc7 ? '2026-11-10T23:00:00Z' : '2026-11-11T00:00:00Z');
     expect(detail.status).toBe('open');
   });
 });

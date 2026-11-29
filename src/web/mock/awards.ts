@@ -1,11 +1,10 @@
-import { awardInputSchema, type ApplicationStatus, type Award, type ResultsInsights } from '../../shared/schemas.js';
+import { awardInputSchema, type ApplicationStatus, type Award } from '../../shared/schemas.js';
+import { computeResultsInsights } from '../../shared/scorecard.js';
 import { fail, match, ok, type MockModule } from './context.js';
 
 const RESULT_CONFLICT = 'Only a submitted application can be marked as won or not awarded.';
 const UNDO_CONFLICT = 'Only an application with a result can have its result undone.';
 const WITHDRAW_RESULT_CONFLICT = 'This application already has a result, so it cannot be withdrawn. Undo the result first.';
-
-const EMPTY_RESULTS: ResultsInsights = { submitted: 0, won: 0, lost: 0, awaiting: 0, winRate: null, decided: 0, valueWon: 0, byBuyer: [], byType: [], recent: [] };
 
 /** Application results (won, not awarded, withdrawn), awards (UX-5, UX-11) and the Results insights (UX-12). */
 export const awards: MockModule = (ctx, { method, path, body }) => {
@@ -62,6 +61,8 @@ export const awards: MockModule = (ctx, { method, path, body }) => {
     else list.push(award);
     return ok(award);
   }
-  if (path === '/api/insights/results') return ok(EMPTY_RESULTS);
+  if (path === '/api/insights/results') {
+    return ok(computeResultsInsights(ctx.state.applications, ctx.state.opportunities, ctx.state.v2.awards, new Date()));
+  }
   return null;
 };

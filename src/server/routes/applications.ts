@@ -5,6 +5,7 @@ import type { ApplicationPatch } from '../contracts.js';
 import { isOwnCompany } from '../matching/award.js';
 import { closingDeadline, nowIso } from '../util/dates.js';
 import { isEmail } from '../util/text.js';
+import { getEstimateLines, getOpportunityMeta, setEstimateLines } from '../wave3Store.js';
 import { ApiError, idParam, notFound, parseBody, query, readUpload, sanitizeName, sendFile, type RouteContext } from './util.js';
 
 /** States in which the user may still change what will be submitted. */
@@ -44,7 +45,18 @@ export function registerApplications(app: FastifyInstance, ctx: RouteContext): v
   function load(id: number): Application {
     const application = store.getApplication(id);
     if (!application) throw notFound('application');
-    return application;
+    const estimateLines = getEstimateLines(store, id);
+    const meta = getOpportunityMeta(store, application.opportunityId);
+    const opportunity =
+      application.opportunity && meta
+        ? {
+            ...application.opportunity,
+            ...(meta.estimatedValue !== undefined ? { estimatedValue: meta.estimatedValue } : {}),
+            ...(meta.scopeItems !== undefined ? { scopeItems: meta.scopeItems } : {}),
+            ...(meta.scorecard !== undefined ? { scorecard: meta.scorecard } : {}),
+          }
+        : application.opportunity;
+    return { ...application, opportunity, ...(estimateLines.length > 0 ? { estimateLines } : {}) };
   }
 
   function event(application: Application, kind: string, message: string, level: 'info' | 'warn' = 'info'): void {
@@ -115,7 +127,12 @@ export function registerApplications(app: FastifyInstance, ctx: RouteContext): v
     const textChanged = (['subject', 'body', 'toEmail', 'ccEmail', 'channel'] as const).some((k) => patch[k] !== undefined && patch[k] !== current[k]);
     if (textChanged) patch.editedByUser = true;
 
-    store.updateApplication(id, patch, now());
+    const at = now();
+    if (update.estimateLines !== undefined) {
+      // Guardrail: saving working estimate lines NEVER modifies priceTotal or checklist ticks.
+      setEstimateLines(store, id, update.estimateLines, at);
+    }
+    store.updateApplication(id, patch, at);
     pipeline.reassess(id);
     return load(id);
   });

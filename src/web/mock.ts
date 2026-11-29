@@ -33,8 +33,10 @@ import type {
   RunRecord,
   SourceRecord,
 } from '../shared/schemas.js';
-import { automationSchema, profileSchema } from '../shared/schemas.js';
+import { automationSchema, opportunityMetaPatchSchema, profileSchema } from '../shared/schemas.js';
 import { feedbackCsv, feedbackCsvFilename, opportunitiesCsv, opportunitiesCsvFilename } from '../shared/csv.js';
+import { buildIcsCalendar, calendarEventInputSchema, calendarEventPatchSchema, type CalendarEventRecord } from '../shared/ics.js';
+import { effectiveEstimatedValue, matchesValueFilter } from '../shared/scorecard.js';
 import type { MockResponse } from './api.js';
 import { formatDate, formatDateTime } from './format.js';
 import { alerts } from './mock/alerts.js';
@@ -543,10 +545,13 @@ function filterOpportunities(q: URLSearchParams): { items: Opportunity[]; counts
   const within = Number(q.get('closingWithinDays') ?? 0);
   // UX-13 filters, read like the server does.
   const minScore = /^\d{1,3}$/.test(q.get('minScore') ?? '') ? Number(q.get('minScore')) : null;
+  const minValue = /^\d+(\.\d+)?$/.test(q.get('minValue') ?? '') ? Number(q.get('minValue')) : null;
+  const hideNoValue = q.get('hideNoValue') === '1' || q.get('hideNoValue') === 'true';
   const service = q.get('service') ?? '';
   const place = (q.get('place') ?? '').trim().toLowerCase();
   const match = (o: Opportunity) =>
     (minScore === null || (o.suitabilityScore !== null && o.suitabilityScore >= minScore)) &&
+    matchesValueFilter(effectiveEstimatedValue(o, v2.awards.find((a) => a.opportunityId === o.id) ?? null), minValue, hideNoValue) &&
     (!service || (o.analysis?.services ?? []).includes(service as ServiceKey)) &&
     (!place || `${o.analysis?.areaMatch ?? ''}\n${o.location ?? ''}`.toLowerCase().includes(place)) &&
     (!text || `${o.title} ${o.organization} ${o.referenceNumber}`.toLowerCase().includes(text)) &&
@@ -645,6 +650,21 @@ const SAMPLE_CHANGES: MockV2State['changes'] = EMPTY
     ];
 
 let v2: MockV2State = { changes: SAMPLE_CHANGES, feedback: [], awards: [], savedSearches: [], recipients: [] };
+let calendarEvents: CalendarEventRecord[] = EMPTY
+  ? []
+  : [
+      {
+        id: 401,
+        opportunityId: 102,
+        opportunityTitle: 'ITT PRK-26-07 – Sports Field Mowing and Turf Maintenance',
+        title: 'Mandatory site walkthrough – Westhills fields',
+        kind: 'site_meeting',
+        startsAt: iso(4 * DAY),
+        location: 'Westhills Stadium Parking Lot, Langford, BC',
+        notes: 'Sign attendance sheet with City of Langford Parks.',
+        completed: false,
+      },
+    ];
 
 /** Live view of the core state for the mock modules (getters, so reassignments here are seen there). */
 const state: MockState = {
@@ -720,6 +740,18 @@ async function route(method: string, fullPath: string, rawBody: unknown): Promis
   if ((r = m(/^\/api\/opportunities\/(\d+)$/))) {
     const o = opportunities.find((x) => x.id === Number(r![1]));
     return o ? ok({ ...o, award: v2.awards.find((a) => a.opportunityId === o.id) ?? null, myFeedback: v2.feedback.find((f) => f.opportunityId === o.id) ?? null }) : fail(404, 'That opportunity no longer exists.');
+  }
+  if ((r = m(/^\/api\/opportunities\/(\d+)\/meta$/)) && method === 'PATCH') {
+    const o = opportunities.find((x) => x.id === Number(r![1]));
+    if (!o) return fail(404, 'That opportunity no longer exists.');
+    const parsed = opportunityMetaPatchSchema.safeParse(body);
+    if (!parsed.success) return fail(400, parsed.error.issues[0]?.message ?? 'Invalid metadata.');
+    if (parsed.data.estimatedValue !== undefined) o.estimatedValue = parsed.data.estimatedValue;
+    if (parsed.data.scopeItems !== undefined) o.scopeItems = parsed.data.scopeItems;
+    if (parsed.data.scorecard !== undefined) {
+      o.scorecard = parsed.data.scorecard ? { ...parsed.data.scorecard, updatedAt: new Date().toISOString() } : null;
+    }
+    return ok({ ...o, award: v2.awards.find((a) => a.opportunityId === o.id) ?? null, myFeedback: v2.feedback.find((f) => f.opportunityId === o.id) ?? null });
   }
   if ((r = m(/^\/api\/opportunities\/(\d+)\/decision$/))) {
     const o = opportunities.find((x) => x.id === Number(r![1]));
@@ -921,6 +953,51 @@ async function route(method: string, fullPath: string, rawBody: unknown): Promis
     return ok(documents[i]);
   }
 
+  // Calendar events
+  if (path === '/api/calendar/events' && method === 'GET') {
+    return ok([...calendarEvents].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)));
+  }
+  if (path === '/api/calendar/events' && method === 'POST') {
+    const parsed = calendarEventInputSchema.safeParse(body);
+    if (!parsed.success) return fail(400, parsed.error.issues[0]?.message ?? 'Invalid calendar event.');
+    const linked = parsed.data.opportunityId ? opportunities.find((o) => o.id === parsed.data.opportunityId) : undefined;
+    const created: CalendarEventRecord = {
+      id: nextId++,
+      opportunityId: parsed.data.opportunityId,
+      ...(linked ? { opportunityTitle: linked.title } : {}),
+      title: parsed.data.title,
+      kind: parsed.data.kind,
+      startsAt: new Date(parsed.data.startsAt).toISOString(),
+      location: parsed.data.location,
+      notes: parsed.data.notes,
+      completed: parsed.data.completed,
+    };
+    calendarEvents.push(created);
+    return ok(created);
+  }
+  if ((r = m(/^\/api\/calendar\/events\/(\d+)$/))) {
+    const id = Number(r[1]);
+    const idx = calendarEvents.findIndex((e) => e.id === id);
+    if (idx < 0) return fail(404, 'That calendar event no longer exists.');
+    if (method === 'DELETE') {
+      calendarEvents.splice(idx, 1);
+      return ok({ ok: true });
+    }
+    const parsed = calendarEventPatchSchema.safeParse(body);
+    if (!parsed.success) return fail(400, parsed.error.issues[0]?.message ?? 'Invalid calendar update.');
+    const cur = calendarEvents[idx]!;
+    calendarEvents[idx] = {
+      ...cur,
+      ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
+      ...(parsed.data.kind !== undefined ? { kind: parsed.data.kind } : {}),
+      ...(parsed.data.startsAt !== undefined ? { startsAt: new Date(parsed.data.startsAt).toISOString() } : {}),
+      ...(parsed.data.location !== undefined ? { location: parsed.data.location } : {}),
+      ...(parsed.data.notes !== undefined ? { notes: parsed.data.notes } : {}),
+      ...(parsed.data.completed !== undefined ? { completed: parsed.data.completed } : {}),
+    };
+    return ok(calendarEvents[idx]!);
+  }
+
   // Runs and events
   if (path === '/api/runs' && method === 'POST') {
     if (running) return fail(409, 'A check is already running.');
@@ -1095,28 +1172,6 @@ export interface MockDownload {
   filename: string;
 }
 
-function icsText(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-}
-
-function icsStamp(date: Date): string {
-  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-}
-
-function calendar(items: Opportunity[]): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lgbids//Bid closing dates//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Bid closing dates'];
-  for (const o of items) {
-    if (!o.closesAt) continue;
-    const closes = new Date(o.closesAt);
-    lines.push('BEGIN:VEVENT', `UID:opportunity-${o.id}@lgbids`, `DTSTAMP:${icsStamp(new Date())}`);
-    lines.push(`DTSTART:${icsStamp(closes)}`, `DTEND:${icsStamp(new Date(closes.getTime() + 30 * 60_000))}`);
-    const details = [o.organization && `Buyer: ${o.organization}`, o.referenceNumber && `Reference: ${o.referenceNumber}`].filter(Boolean).join('\n');
-    lines.push(`SUMMARY:${icsText(`Bid closes: ${o.title}`)}`, `DESCRIPTION:${icsText(details)}`, 'END:VEVENT');
-  }
-  lines.push('END:VCALENDAR');
-  return `${lines.join('\r\n')}\r\n`;
-}
-
 const money = (n: number) => n.toLocaleString('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: Number.isInteger(n) ? 0 : 2 });
 
 async function packagePdf(a: Application): Promise<Blob> {
@@ -1183,8 +1238,17 @@ export async function mockDownload(href: string): Promise<MockDownload | null> {
   let r: RegExpExecArray | null;
   if (path === '/api/calendar.ics') {
     const id = Number(url.searchParams.get('id'));
+    const eventId = Number(url.searchParams.get('eventId'));
+    if (eventId) {
+      const ev = calendarEvents.find((e) => e.id === eventId);
+      if (!ev) return null;
+      return { blob: new Blob([buildIcsCalendar({ events: [ev], includeCompleted: true })], { type: 'text/calendar' }), filename: `event-${eventId}.ics` };
+    }
     const items = id ? opportunities.filter((o) => o.id === id) : opportunities.filter((o) => viewOf(o).includes('suitable'));
-    return { blob: new Blob([calendar(items)], { type: 'text/calendar' }), filename: id ? `bid-${id}.ics` : 'bid-closing-dates.ics' };
+    return {
+      blob: new Blob([buildIcsCalendar({ opportunities: items, events: id ? [] : calendarEvents })], { type: 'text/calendar' }),
+      filename: id ? `bid-${id}.ics` : 'bid-closing-dates.ics',
+    };
   }
   if (path === '/api/opportunities.csv') {
     const zone = 'America/Vancouver';

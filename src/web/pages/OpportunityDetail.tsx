@@ -1,16 +1,20 @@
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, saveOpportunityMeta } from '../api.js';
+import type { ScopeItem } from '../../shared/estimate.js';
 import type { Opportunity, Requirement, UserDecision } from '../../shared/schemas.js';
 import { NOTICE_TYPE_LABELS, SERVICE_LABELS, SUBMISSION_METHOD_LABELS } from '../../shared/schemas.js';
 import { useAction, useDocumentTitle, useFormat, useResource } from '../hooks.js';
 import { ApplicationChip, DecisionChip, ReasonList, ScoreBadge } from '../components/status.js';
 import { Icon } from '../components/Icon.js';
 import { Term } from '../components/Popover.js';
-import { BackLink, Callout, ErrorBox, ExternalLink, Live, Loading, PlainText, Section } from '../components/ui.js';
+import { BackLink, Callout, ErrorBox, ExternalLink, Live, Loading, NumberInput, PlainText, Section } from '../components/ui.js';
 import { AlertsToggle } from '../components/opportunity/AlertsToggle.js';
 import { AwardSection } from '../components/opportunity/AwardSection.js';
 import { ChangesSection } from '../components/opportunity/ChangesSection.js';
 import { FeedbackButtons } from '../components/opportunity/FeedbackButtons.js';
+import { ScorecardSection } from '../components/opportunity/ScorecardSection.js';
+import { formatMoney } from '../format.js';
 
 function RequirementRow({ r }: { r: Requirement }) {
   const [cls, symbol, text] =
@@ -39,8 +43,52 @@ export function OpportunityDetailPage() {
   const fmt = useFormat();
   const res = useResource<Opportunity>(`/api/opportunities/${id ?? ''}`);
   const action = useAction();
+  const metaAction = useAction();
   const o = res.data;
   useDocumentTitle(o?.title ?? 'Opportunity');
+  const [estValue, setEstValue] = useState<number | null>(null);
+  const [newScopeDesc, setNewScopeDesc] = useState('');
+  const [newScopeQty, setNewScopeQty] = useState<number | null>(null);
+  const [newScopeUnit, setNewScopeUnit] = useState('');
+
+  useEffect(() => {
+    if (o) setEstValue(o.estimatedValue ?? null);
+  }, [o?.id, o?.estimatedValue]);
+
+  async function saveEstValue() {
+    if (!o) return;
+    const updated = await metaAction.run(() => saveOpportunityMeta(o.id, { estimatedValue: estValue }), 'Estimated contract value saved.');
+    if (updated) res.setData(updated);
+  }
+
+  async function addScopeItem() {
+    if (!o || !newScopeDesc.trim()) return;
+    const next: ScopeItem[] = [
+      ...(o.scopeItems ?? []),
+      {
+        id: `scope-${Date.now()}`,
+        description: newScopeDesc.trim(),
+        site: '',
+        quantity: newScopeQty,
+        unit: newScopeUnit.trim(),
+        frequency: '',
+      },
+    ];
+    const updated = await metaAction.run(() => saveOpportunityMeta(o.id, { scopeItems: next }), 'Scope item added.');
+    if (updated) {
+      res.setData(updated);
+      setNewScopeDesc('');
+      setNewScopeQty(null);
+      setNewScopeUnit('');
+    }
+  }
+
+  async function removeScopeItem(scopeId: string) {
+    if (!o) return;
+    const next = (o.scopeItems ?? []).filter((s) => s.id !== scopeId);
+    const updated = await metaAction.run(() => saveOpportunityMeta(o.id, { scopeItems: next }), 'Scope item removed.');
+    if (updated) res.setData(updated);
+  }
 
   async function decide(decision: UserDecision, message: string) {
     const updated = await action.run(() => api.post<Opportunity>(`/api/opportunities/${id}/decision`, { decision }), message);
@@ -139,13 +187,59 @@ export function OpportunityDetailPage() {
 
           <AwardSection opportunity={o} onChange={res.reload} />
 
+          <ScorecardSection opportunity={o} onChange={res.setData} />
+
+          <Section title="Scope items">
+            {(o.scopeItems ?? []).length > 0 ? (
+              <ul className="reqs">
+                {(o.scopeItems ?? []).map((s) => (
+                  <li key={s.id} className="req scope-item-row">
+                    <div>
+                      <strong>{s.description}</strong>
+                      <span className="muted small">
+                        {s.quantity !== null && s.quantity > 0 ? ` · ${s.quantity} ${s.unit || 'units'}` : ''}
+                        {s.site ? ` · ${s.site}` : ''}
+                        {s.frequency ? ` · ${s.frequency}` : ''}
+                      </span>
+                    </div>
+                    <button type="button" className="btn btn-ghost btn-small" onClick={() => void removeScopeItem(s.id)} disabled={metaAction.busy}>
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted small">No scope items captured yet. Add work items here to seed your application’s line-item estimate.</p>
+            )}
+            <div className="scope-add-row">
+              <input
+                type="text"
+                aria-label="Scope item description"
+                placeholder="Add scope item (e.g. Boulevard turf mowing)"
+                value={newScopeDesc}
+                onChange={(e) => setNewScopeDesc(e.target.value)}
+              />
+              <NumberInput value={newScopeQty} min={0} step="any" onChange={setNewScopeQty} placeholder="Qty" />
+              <input
+                type="text"
+                aria-label="Scope unit"
+                placeholder="Unit (acre, visit)"
+                value={newScopeUnit}
+                onChange={(e) => setNewScopeUnit(e.target.value)}
+              />
+              <button type="button" className="btn btn-secondary btn-small" disabled={metaAction.busy || !newScopeDesc.trim()} onClick={() => void addScopeItem()}>
+                Add
+              </button>
+            </div>
+          </Section>
+
           <Section title="Requirements">
             {a && a.requirements.length > 0 ? (
               <>
                 <p className="muted small">Compared with your company profile. “Check” means Lgbids could not tell; read the documents.</p>
                 <ul className="reqs">
-                  {a.requirements.map((r) => (
-                    <RequirementRow key={r.key} r={r} />
+                  {a.requirements.map((r, i) => (
+                    <RequirementRow key={`${r.key}-${i}`} r={r} />
                   ))}
                 </ul>
               </>
@@ -186,6 +280,19 @@ export function OpportunityDetailPage() {
                       <ExternalLink href={o.submissionUrl}>Submission page</ExternalLink>
                     </>
                   ) : null}
+                </dd>
+              </div>
+              <div>
+                <dt>Estimated value (CAD)</dt>
+                <dd>
+                  <div className="inline-value-edit">
+                    <NumberInput value={estValue} min={0} step={1000} onChange={setEstValue} placeholder="e.g. 75000" />
+                    <button type="button" className="btn btn-secondary btn-small" disabled={metaAction.busy} onClick={() => void saveEstValue()}>
+                      Save
+                    </button>
+                  </div>
+                  {typeof o.estimatedValue === 'number' ? <span className="muted small">{formatMoney(o.estimatedValue, true)}</span> : null}
+                  <Live message={metaAction.message} />
                 </dd>
               </div>
               <div>
