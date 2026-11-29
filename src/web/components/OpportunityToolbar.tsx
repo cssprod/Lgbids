@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { createSavedSearch, deleteSavedSearch, errorMessage, updateSavedSearch } from '../api.js';
 import type { OpportunityViewName } from '../../shared/api.js';
 import { SERVICE_KEYS, SERVICE_LABELS, type OpportunityFilterInput, type SavedSearch, type ServiceKey } from '../../shared/schemas.js';
+import { VALUE_FILTER_STEPS } from '../../shared/scorecard.js';
+import { formatMoney } from '../format.js';
 import { useResource } from '../hooks.js';
 import { ConfirmDialog, Dialog } from './Dialog.js';
 import { Field } from './ui.js';
@@ -20,6 +22,8 @@ export const DEFAULT_FILTER: OpportunityFilterInput = {
   minScore: null,
   service: null,
   place: '',
+  minValue: null,
+  hideNoValue: false,
 };
 
 /** The list filters as kept in the page URL (short keys, as in v1: `closing`, `source`). */
@@ -28,6 +32,7 @@ export function filterFromParams(params: URLSearchParams): OpportunityFilterInpu
   const closing = Number(params.get('closing'));
   const score = params.get('minScore');
   const service = params.get('service');
+  const minVal = params.get('minValue');
   return {
     view: VIEW_KEYS.includes(view as OpportunityViewName) ? (view as OpportunityViewName) : 'suitable',
     q: (params.get('q') ?? '').trim(),
@@ -36,6 +41,8 @@ export function filterFromParams(params: URLSearchParams): OpportunityFilterInpu
     minScore: score !== null && /^\d{1,3}$/.test(score) && Number(score) <= 100 ? Number(score) : null,
     service: (SERVICE_KEYS as readonly string[]).includes(service ?? '') ? (service as ServiceKey) : null,
     place: (params.get('place') ?? '').trim().slice(0, 80),
+    minValue: minVal !== null && /^\d+$/.test(minVal) ? Number(minVal) : null,
+    hideNoValue: params.get('hideNoValue') === '1' || params.get('hideNoValue') === 'true',
   };
 }
 
@@ -48,6 +55,8 @@ export function paramsFromFilter(f: OpportunityFilterInput): URLSearchParams {
   if (f.minScore !== null) p.set('minScore', String(f.minScore));
   if (f.service) p.set('service', f.service);
   if (f.place) p.set('place', f.place);
+  if (f.minValue !== null && f.minValue !== undefined) p.set('minValue', String(f.minValue));
+  if (f.hideNoValue) p.set('hideNoValue', '1');
   return p;
 }
 
@@ -60,6 +69,8 @@ export function apiQuery(f: OpportunityFilterInput, extra: Record<string, string
   if (f.minScore !== null) p.set('minScore', String(f.minScore));
   if (f.service) p.set('service', f.service);
   if (f.place) p.set('place', f.place);
+  if (f.minValue !== null && f.minValue !== undefined) p.set('minValue', String(f.minValue));
+  if (f.hideNoValue) p.set('hideNoValue', '1');
   return p;
 }
 
@@ -67,10 +78,17 @@ export function sameFilter(a: OpportunityFilterInput, b: OpportunityFilterInput)
   return paramsFromFilter(a).toString() === paramsFromFilter(b).toString();
 }
 
-/** Score, kind of work and place (UX-13). Changes go to the URL through `onChange`. */
-export function MoreFilters({ filter, onChange }: { filter: OpportunityFilterInput; onChange: (key: 'minScore' | 'service' | 'place', value: string) => void }) {
+/** Score, kind of work, estimated contract value, and place (UX-13 / Wave 3 D53). */
+export function MoreFilters({
+  filter,
+  onChange,
+}: {
+  filter: OpportunityFilterInput;
+  onChange: (key: 'minScore' | 'service' | 'place' | 'minValue' | 'hideNoValue', value: string) => void;
+}) {
   const scoreId = useId();
   const serviceId = useId();
+  const valueId = useId();
   const placeId = useId();
   const [place, setPlace] = useState(filter.place);
   useEffect(() => setPlace(filter.place), [filter.place]);
@@ -94,6 +112,17 @@ export function MoreFilters({ filter, onChange }: { filter: OpportunityFilterInp
           </option>
         ))}
       </select>
+      <label htmlFor={valueId} className="visually-hidden">
+        Estimated contract value
+      </label>
+      <select id={valueId} value={filter.minValue ?? ''} onChange={(e) => onChange('minValue', e.target.value)}>
+        <option value="">Any est. value</option>
+        {VALUE_FILTER_STEPS.map((n) => (
+          <option key={n} value={n}>
+            Value {formatMoney(n, true)}+
+          </option>
+        ))}
+      </select>
       <label htmlFor={serviceId} className="visually-hidden">
         Kind of work
       </label>
@@ -109,6 +138,14 @@ export function MoreFilters({ filter, onChange }: { filter: OpportunityFilterInp
         Place
       </label>
       <input id={placeId} type="search" value={place} maxLength={80} placeholder="Place, e.g. Saanich" onChange={(e) => setPlace(e.target.value)} />
+      <label className="filter-check small">
+        <input
+          type="checkbox"
+          checked={Boolean(filter.hideNoValue)}
+          onChange={(e) => onChange('hideNoValue', e.target.checked ? '1' : '')}
+        />
+        <span>Hide unvalued</span>
+      </label>
     </>
   );
 }

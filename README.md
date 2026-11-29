@@ -91,7 +91,10 @@ To hear about new suitable bids and close deadlines on your phone, turn them on 
 
 - **Closing reminders**: pursued bids and unsent applications get a phone alert 72 and 24 hours before the deadline, in every automation mode. Turn on **Settings → Notifications → Closing reminders** for an e-mail copy.
 - **Changes**: a bid page has the switch "Remind me before it closes and tell me about changes". For a bid you pursue or have an application for, a moved closing, an addendum or a cancellation sends one phone alert (and an e-mail with **Changes to bids you pursue** on) and shows under "What changed".
-- **Saved searches**: filter Opportunities by score, service and place, then **Save this search**.
+- **Saved searches**: filter Opportunities by score, estimated contract value, service and place, then **Save this search**.
+- **Scope & estimate pricing**: build editable line-item estimates per bid from your company rate sheet or bid scope items. Estimates stay private until you explicitly press **Use this total** (nothing ever fills `priceTotal` automatically).
+- **Bid/no-bid scorecard & Results tab**: score each opportunity on fit, margin, capacity and buyer relationship (advisory only), and review win rate, value won, and price variance under **Insights → Results**.
+- **Calendar & closing dates**: view upcoming closings, mandatory site meetings and Q&A deadlines on **Calendar**, mark milestones complete, and download standards-compliant `.ics` files for Apple, Google or CalDAV calendars.
 - **Scoring feedback**: mark a bid "Not relevant" or "Missed this one", or **Report a bid Lgbids missed**. **Insights → Scoring** shows what went wrong and can add a word to your excluded words.
 - **Results**: **Record the result** (won or not awarded) on an application. Award notices found by Lgbids appear on the bid as a suggestion to confirm, edit or ignore.
 
@@ -147,6 +150,33 @@ and run the app with `TRUST_PROXY=1`. `GET /api/health` answers `{"ok":true}` wi
 ### Backups and updates
 
 Everything (database, uploaded documents, settings including the mail password) lives in `DATA_DIR`, readable only by you. `npm run backup` copies it to `DATA_DIR/backups/<stamp>`; stop Lgbids and run `npm run restore -- <that folder>` to put it back. Backups contain your passwords, so keep them private. A snapshot is also taken before each database upgrade. To update: stop the app, `git pull`, `npm install`, `npm run build`, start it again. Keep Node.js on the latest 22.x release: British Columbia has been on UTC−7 all year since 2026, and older releases show closing times an hour off (the app warns at start-up if yours is affected).
+
+## Native Hanzo Cloud Hosting (`hanzo.app` + Hanzo Base + Hanzo IAM)
+
+Lgbids includes a native static cloud build for `https://cssprod-lgbids.hanzo.app` backed directly by **Hanzo IAM** (OIDC PKCE S256) and **Hanzo Base** — no separate Node server or SQLite volume required.
+
+### Build the static cloud bundle
+
+```bash
+npm run build:hanzo
+```
+
+This builds the Vite/React app with `VITE_HANZO=1` into `dist/hanzo/` and emits:
+
+- `dist/hanzo/index.html` — main SPA entry
+- `dist/hanzo/auth/callback/index.html` — OAuth PKCE redirect landing page
+- `dist/hanzo/404.html` — SPA fallback for deep routes
+
+### How Preview & Live Cloud Sync work
+
+- **Instant preview (signed out):** opens immediately with realistic Greater Victoria, BC landscaping sample bids stored in `localStorage`, showing a top-bar **Sign in with Hanzo** button (never a blocking login wall).
+- **Live Hanzo Base sync (signed in):** authenticates via Hanzo IAM (`https://hanzo.ai/v1/iam/oauth/authorize`, client `mvee85560-apps`, PKCE S256) and syncs all reads & mutations live against the 4 provisioned Hanzo Base collections:
+  - `lgbids_opportunities` — opportunities, scope items, advisory scorecards, estimated values
+  - `lgbids_applications` — bid stages, cover letters, checklists, line-item estimates, outcomes (`price_total` is never auto-filled)
+  - `lgbids_profiles` — company profile, services, rates, references, workspace settings
+  - `lgbids_calendar_events` — site meetings, Q&A deadlines, follow-ups, completion flags
+- On `*.hanzo.app`, Hanzo Base calls use same-origin `/v1/base/collections/{name}/records`. On `localhost`, signed-in calls route to `https://api.hanzo.ai/v1/base/collections/{name}/records` with `X-Org-Id: mvee85560`.
+- When signed in to an empty Base, the top bar offers 1-click **Seed Greater Victoria sample bids to Hanzo Base**.
 
 ## Beta testing
 

@@ -1,5 +1,7 @@
 import './zodConfig.js';
 import { z } from 'zod';
+import { estimateLineSchema, scopeItemSchema, type EstimateLine, type ScopeItem } from './estimate.js';
+import type { BidScorecard } from './scorecard.js';
 
 /**
  * Types and validation shared by the server and the web UI.
@@ -575,6 +577,12 @@ export interface Opportunity {
   award?: Award | null;
   /** Detail responses only: the user's feedback on this notice. */
   myFeedback?: FeedbackRecord | null;
+  /** Wave 3: estimated contract value (CAD), from the notice or entered by hand. */
+  estimatedValue?: number | null;
+  /** Wave 3: structured scope items for estimating. */
+  scopeItems?: ScopeItem[];
+  /** Wave 3: advisory bid/no-bid scorecard (never affects suitabilityScore or auto-send). */
+  scorecard?: BidScorecard | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -669,6 +677,8 @@ export interface Application {
    * award hint. Lists and stored rows leave it out.
    */
   resultSuggestion?: ResultSuggestion | null;
+  /** Wave 3: editable working estimate lines (never auto-fills priceTotal). */
+  estimateLines?: EstimateLine[];
 }
 
 export const applicationUpdateSchema = z.object({
@@ -683,6 +693,7 @@ export const applicationUpdateSchema = z.object({
   checklist: z.array(z.object({ key: z.string().max(80), done: z.boolean() })).max(60).optional(),
   documentIds: z.array(z.number().int().positive()).max(40).optional(),
   notes: z.string().max(5000).optional(),
+  estimateLines: z.array(estimateLineSchema).max(100).optional(),
 });
 export type ApplicationUpdate = z.infer<typeof applicationUpdateSchema>;
 
@@ -960,8 +971,30 @@ export const opportunityFilterSchema = z.object({
   service: z.enum(SERVICE_KEYS).nullable().default(null),
   /** Matched against the area match and the location, ignoring case. */
   place: text(80),
+  /** Wave 3 (D53): minimum estimated contract value (CAD). */
+  minValue: z.number().min(0).max(1e10).nullable().optional(),
+  /** Wave 3 (D53): opt-in to hide bids with no stated value. */
+  hideNoValue: z.boolean().optional(),
 });
 export type OpportunityFilterInput = z.infer<typeof opportunityFilterSchema>;
+
+export const opportunityMetaPatchSchema = z.object({
+  estimatedValue: z.number().min(0).max(1e10).nullable().optional(),
+  scopeItems: z.array(scopeItemSchema).max(100).optional(),
+  scorecard: z
+    .object({
+      fit: z.number().int().min(0).max(5).default(0),
+      margin: z.number().int().min(0).max(5).default(0),
+      capacity: z.number().int().min(0).max(5).default(0),
+      relationship: z.number().int().min(0).max(5).default(0),
+      recommendation: z.enum(['bid', 'review', 'no_bid', 'undecided']).default('undecided'),
+      notes: z.string().trim().max(2000).default(''),
+      updatedAt: z.string().optional(),
+    })
+    .nullable()
+    .optional(),
+});
+export type OpportunityMetaPatch = z.infer<typeof opportunityMetaPatchSchema>;
 
 export const MAX_SAVED_SEARCHES = 20;
 

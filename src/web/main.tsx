@@ -7,9 +7,9 @@ import { applyTheme, getTheme } from './theme.js';
 // Before the first render, so a chosen theme does not flash the other one.
 applyTheme(getTheme());
 
-// With the in-browser sample API there is no server behind /api links, so
-// downloads (package PDF, calendar, documents) are built in the browser.
-if (import.meta.env.VITE_MOCK === '1') {
+// In static builds (Hanzo cloud or prototype mock) there is no Fastify server
+// behind /api links, so downloads (package PDF, calendar .ics, CSV) are built in-browser.
+if (import.meta.env.VITE_HANZO === '1' || import.meta.env.VITE_MOCK === '1') {
   document.addEventListener(
     'click',
     (event) => {
@@ -19,24 +19,26 @@ if (import.meta.env.VITE_MOCK === '1') {
       const href = link.getAttribute('href')!;
       // Open the tab now, inside the click, so pop-up blockers allow it.
       const tab = link.target === '_blank' ? window.open('', '_blank') : null;
-      void import('./mock.js')
-        .then((m) => m.mockDownload(href))
-        .then((file) => {
-          if (!file) {
-            tab?.close();
-            return;
-          }
-          const url = URL.createObjectURL(file.blob);
-          if (tab) {
-            tab.location.href = url;
-          } else {
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = file.filename;
-            a.click();
-          }
-          setTimeout(() => URL.revokeObjectURL(url), 60_000);
-        });
+      const downloadPromise =
+        import.meta.env.VITE_HANZO === '1'
+          ? import('./lib/hanzoBackend.js').then((m) => m.hanzoDownload(href))
+          : import('./mock.js').then((m) => m.mockDownload(href));
+      void downloadPromise.then((file) => {
+        if (!file) {
+          tab?.close();
+          return;
+        }
+        const url = URL.createObjectURL(file.blob);
+        if (tab) {
+          tab.location.href = url;
+        } else {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = file.filename;
+          a.click();
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      });
     },
     true,
   );

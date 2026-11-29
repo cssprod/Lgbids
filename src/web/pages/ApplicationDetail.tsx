@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
+import type { EstimateLine } from '../../shared/estimate.js';
 import type { Application, ApplicationChannel, ApplicationStatus, ApplicationUpdate, LibraryDocument } from '../../shared/schemas.js';
 import { DOCUMENT_KIND_LABELS, SUBMISSION_METHOD_LABELS } from '../../shared/schemas.js';
 import { useAction, useDocumentTitle, useFormat, useResource, useUnsavedWarning } from '../hooks.js';
+import { EstimateEditor } from '../components/application/EstimateEditor.js';
 import { AwardSection } from '../components/opportunity/AwardSection.js';
 import { ResultDialog } from '../components/ResultDialog.js';
+import { useToast } from '../components/Toast.js';
 import type { ProfileResponse } from '../../shared/api.js';
 import { ChangeBanner } from '../components/opportunity/ChangeBanner.js';
 import { ApplicationChip } from '../components/status.js';
@@ -24,6 +27,7 @@ interface Draft {
   priceNotes: string;
   includeRates: boolean;
   notes: string;
+  estimateLines: EstimateLine[];
 }
 
 function draftOf(a: Application): Draft {
@@ -37,6 +41,7 @@ function draftOf(a: Application): Draft {
     priceNotes: a.priceNotes,
     includeRates: a.includeRates,
     notes: a.notes,
+    estimateLines: a.estimateLines ?? [],
   };
 }
 
@@ -52,6 +57,7 @@ const CHANNEL_OPTIONS: { value: ApplicationChannel; label: string; hint: string 
 export function ApplicationDetailPage() {
   const { id } = useParams();
   const fmt = useFormat();
+  const toast = useToast();
   const res = useResource<Application>(`/api/applications/${id ?? ''}`);
   const docs = useResource<LibraryDocument[]>('/api/documents');
   const save = useAction();
@@ -418,6 +424,22 @@ export function ApplicationDetailPage() {
 
       <div className="detail-grid">
         <div className="detail-main">
+          <EstimateEditor
+            lines={draft.estimateLines}
+            rates={profile.data?.profile.rates ?? []}
+            scopeItems={o?.scopeItems ?? []}
+            currentPriceTotal={draft.priceTotal}
+            locked={locked}
+            onChangeLines={(lines) => set('estimateLines', lines)}
+            onApplyTotal={(total) => {
+              set('priceTotal', total);
+              toast({ ok: true, text: `Copied ${formatMoney(total)} into Total price. Remember to tick “Price entered and checked”.` });
+            }}
+            onCopyBreakdown={(breakdown) => {
+              set('priceNotes', draft.priceNotes.trim() ? `${draft.priceNotes.trim()}\n\n${breakdown}` : breakdown);
+              toast({ ok: true, text: 'Copied customer-safe breakdown into Price notes.' });
+            }}
+          />
           <form
             className="card form-card"
             id="price-letter"

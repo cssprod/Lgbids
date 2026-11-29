@@ -5,6 +5,7 @@
  */
 
 import type { ActionResult, AlertImportResult, OkResult, PasteAlertResult } from '../shared/api.js';
+import type { CalendarEventInput, CalendarEventPatch, CalendarEventRecord } from '../shared/ics.js';
 import type {
   Award,
   AwardInput,
@@ -16,6 +17,7 @@ import type {
   MissedBidInput,
   Opportunity,
   OpportunityFilterInput,
+  OpportunityMetaPatch,
   PasteAlertInput,
   Recipient,
   RecipientInput,
@@ -44,13 +46,19 @@ export interface MockResponse {
 type MockHandler = (method: string, path: string, body: unknown) => Promise<MockResponse>;
 
 /**
- * Dev-only sample data. The condition is replaced at build time, so in a
- * production build the mock module is never loaded.
+ * In-browser backend handlers, selected at build time so production Fastify
+ * bundles (`dist/web`) never include prototype or Hanzo-static adapter code.
  */
+const hanzoHandler: Promise<MockHandler> | null =
+  import.meta.env.VITE_HANZO === '1' ? import('./lib/hanzoBackend.js').then((m) => m.handleHanzoRequest) : null;
+
 const mockHandler: Promise<MockHandler> | null =
   import.meta.env.VITE_MOCK === '1' ? import('./mock.js').then((m) => m.handleMock) : null;
 
+const localHandler: Promise<MockHandler> | null = hanzoHandler ?? mockHandler;
+
 export const usingMock = mockHandler !== null;
+export const usingHanzoCloud = hanzoHandler !== null;
 
 let unauthorizedListener: (() => void) | null = null;
 
@@ -80,8 +88,8 @@ function parseBody(text: string): unknown {
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let status: number;
   let data: unknown;
-  if (mockHandler) {
-    const res = await (await mockHandler)(method, path, body);
+  if (localHandler) {
+    const res = await (await localHandler)(method, path, body);
     status = res.status;
     data = res.body;
   } else {
@@ -190,3 +198,10 @@ export const testRecipient = (id: number) => api.post<ActionResult>(`/api/recipi
 
 // Status
 export const getStatus = () => api.get<StatusInfo>('/api/status');
+
+// Wave 3: opportunity value, scope items, scorecard & calendar events
+export const saveOpportunityMeta = (id: number, patch: OpportunityMetaPatch) => api.patch<Opportunity>(opp(id, '/meta'), patch);
+export const listCalendarEvents = () => api.get<CalendarEventRecord[]>('/api/calendar/events');
+export const createCalendarEvent = (input: CalendarEventInput) => api.post<CalendarEventRecord>('/api/calendar/events', input);
+export const updateCalendarEvent = (id: number, patch: CalendarEventPatch) => api.patch<CalendarEventRecord>(`/api/calendar/events/${id}`, patch);
+export const deleteCalendarEvent = (id: number) => api.del<OkResult>(`/api/calendar/events/${id}`);

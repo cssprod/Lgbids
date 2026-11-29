@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 
 // Only the hosted beta prototype has the tester bar; the real app never loads it.
 const PrototypeBar = import.meta.env.VITE_PROTOTYPE === '1' ? lazy(() => import('./PrototypeBar.js').then((m) => ({ default: m.PrototypeBar }))) : null;
+// Only the native Hanzo.app cloud build loads Hanzo IAM + Hanzo Base sync bar.
+const HanzoBar = import.meta.env.VITE_HANZO === '1' ? lazy(() => import('./HanzoBar.js').then((m) => ({ default: m.HanzoBar }))) : null;
 import { NavLink, useLocation } from 'react-router-dom';
 import type { DashboardResponse } from '../../shared/api.js';
 import { api } from '../api.js';
@@ -39,6 +41,12 @@ const NAV: { heading: string; items: NavItem[] }[] = [
           const n = c.needsInput + c.ready + c.unseenChanges;
           return n > 0 ? { value: n, label: `${n} need you`, tone: 'warn' } : null;
         },
+      },
+      {
+        to: '/calendar',
+        label: 'Calendar',
+        icon: 'calendar',
+        badge: (c) => (c.closingSoon > 0 ? { value: c.closingSoon, label: `${c.closingSoon} closing within 7 days`, tone: 'warn' } : null),
       },
     ],
   },
@@ -194,6 +202,11 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
       {menuOpen ? <div className="nav-scrim" aria-hidden="true" onClick={() => setMenuOpen(false)} /> : null}
       <main id="main" tabIndex={-1}>
+        {HanzoBar ? (
+          <Suspense fallback={null}>
+            <HanzoBar />
+          </Suspense>
+        ) : null}
         {PrototypeBar ? (
           <Suspense fallback={null}>
             <PrototypeBar />

@@ -15,6 +15,7 @@
     "build:server": "tsc -p tsconfig.build.json",
     "build:web": "vite build && node scripts/compress.mjs dist/web",
     "build:prototype": "node scripts/prototype.mjs",
+    "build:hanzo": "node scripts/hanzo.mjs",
     "start": "node dist/server/index.js",
     "app": "node scripts/launch.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p src/web/tsconfig.json && tsc -p tests/web/tsconfig.json && tsc -p e2e/tsconfig.json",

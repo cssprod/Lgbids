@@ -20,7 +20,12 @@ const SourcesPage = lazy(() => import('./pages/Sources.js').then((m) => ({ defau
 const SettingsPage = lazy(() => import('./pages/Settings.js').then((m) => ({ default: m.SettingsPage })));
 const ActivityPage = lazy(() => import('./pages/Activity.js').then((m) => ({ default: m.ActivityPage })));
 const InsightsPage = lazy(() => import('./pages/Insights.js').then((m) => ({ default: m.InsightsPage })));
+const CalendarPage = lazy(() => import('./pages/Calendar.js').then((m) => ({ default: m.CalendarPage })));
 const HelpPage = lazy(() => import('./pages/Help.js').then((m) => ({ default: m.HelpPage })));
+const AuthCallbackPage =
+  import.meta.env.VITE_HANZO === '1'
+    ? lazy(() => import('./pages/AuthCallback.js').then((m) => ({ default: m.AuthCallbackPage })))
+    : null;
 
 /** Shows its content only if loading takes longer than a moment, so fast loads do not flash a spinner. */
 function Delayed({ children, ms = 400 }: { children: ReactNode; ms?: number }) {
@@ -70,6 +75,16 @@ export function App() {
     [timeZone, session, signOut],
   );
 
+  if (AuthCallbackPage && typeof window !== 'undefined' && window.location.pathname === '/auth/callback') {
+    return (
+      <BrowserRouter>
+        <Suspense fallback={<main className="center-screen"><Loading label="Completing sign-in…" /></main>}>
+          <AuthCallbackPage />
+        </Suspense>
+      </BrowserRouter>
+    );
+  }
+
   if (sessionError) {
     return (
       <main className="center-screen">
@@ -102,6 +117,8 @@ export function App() {
             <Route path="/opportunities/:id" element={<OpportunityDetailPage />} />
             <Route path="/applications" element={<ApplicationsPage />} />
             <Route path="/applications/:id" element={<ApplicationDetailPage />} />
+            <Route path="/calendar" element={<CalendarPage />} />
+            {AuthCallbackPage ? <Route path="/auth/callback" element={<AuthCallbackPage />} /> : null}
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/documents" element={<DocumentsPage />} />
             <Route path="/insights" element={<InsightsPage />} />
