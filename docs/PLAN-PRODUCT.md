@@ -184,3 +184,10 @@ Rough total: 35–40 build days plus external lead time; **critical path = certi
 - Verified in a real browser on a fresh data folder at 1280 and 390 px: full path to Today, continue disabled until required fields are filled, reload stays in the app, no console errors. 257 tests pass.
 - Not yet: step-by-step screenshots inside the alert step, provider presets for SMTP, resume banner on Today if alerts were skipped (the existing "Finish setting up" list covers it).
 - **Verified inside the Electron window** (Playwright driving the real Electron 45 app under Xvfb, fresh data folder): window title "Welcome · Early Bids Get Work", served from the fixed port 47831, full wizard path to Today, no console errors, closing the window hides it to the tray (app keeps running). Found and fixed: the app's internal name was "lgbids" (data folder name) — `productName` now set. Check script lives only in the session scratchpad; tray icon rendering and Windows/macOS behaviour are still unverified.
+
+## 16. Visual redesign "Forest at dawn" (done 2026-12-01)
+- Plan: /root/.claude/plans (session) — implemented as tokens + one appended layer in `src/web/styles.css`, plus a one-line change in `ScoreBadge` (`--pct` for the ring).
+- Colour: deeper brand green + emerald + amber accent; page has soft coloured light; dark forest-gradient sidebar with amber active marker; Today's automation card is a gradient hero with a frosted facts panel; tiles have coloured top edges; primary buttons are gradient with lift/press; scores are rings; progress bars are gradient with a sheen.
+- Depth: layered tinted shadows (borders+glow in dark mode), card sheen, hover lift on clickable surfaces.
+- Motion (only with `prefers-reduced-motion: no-preference`): content rise-in with stagger, ring fill, progress sheen, hero glow drift, gentle pulse on the "Need your input" tile.
+- Checked in a browser (demo, 1280/390, light/dark): 0 console errors, 0 overflow; Today, Opportunities, phone and dark screenshots reviewed. Not done: a numeric contrast audit (axe not installed here), Lighthouse re-run, other pages reviewed only through the overflow/console pass, Electron re-check.

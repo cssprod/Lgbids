@@ -106,7 +106,7 @@ export function ScoreBadge({ score }: { score: number | null }) {
   if (score === null) return <span className="score score-none">No score</span>;
   const band = score >= 75 ? 'high' : score >= 50 ? 'mid' : 'low';
   return (
-    <span className={`score score-${band}`} title="Suitability score out of 100">
+    <span className={`score score-${band}`} style={{ ['--pct' as string]: Math.max(0, Math.min(100, score)) }} title="Suitability score out of 100">
       <span className="score-num">{score}</span>
       <span className="score-of">/100</span>
       <span className="score-bar" aria-hidden="true">
