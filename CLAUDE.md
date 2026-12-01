@@ -1,5 +1,7 @@
 # Lgbids — project memory
 
+> Product name (2026-12-01): **Early Bids Get Work (EBGW)**. "Lgbids" remains the repo/working name until the rename task in docs/PLAN-PRODUCT.md.
+
 Standalone web app that finds, qualifies and applies to gardening/landscaping bids in Greater Victoria, BC.
 Start every session with the `lean-build` skill. Other project skills (`.claude/skills/`): `ui-design-system`, `ux-patterns`, `web-feature`, `ui-quality-pass`, `live-sources`, `release-readiness`.
 
@@ -22,6 +24,8 @@ Node >= 22.13, TypeScript (ESM, `.js` import suffixes), Fastify 5, built-in `nod
 - Hosted beta prototype (2026-11-17): `npm run build:prototype` (scripts/prototype.mjs) → `dist/prototype`, static, on Netlify via `netlify.toml`. It is the real UI on `src/web/mock.ts` with `VITE_MOCK=1 VITE_PROTOTYPE=1`: state saved in localStorage (timestamps shifted on restore), "Run now" adds one new sample bid per run, downloads built in the browser (`src/web/prototypePdf.ts`, ICS in mock.ts), feedback via Netlify Forms (`beta-feedback`, static copy in `feedback.html`). Prototype code must stay out of `dist/web`: guard with an inline `import.meta.env.VITE_*` check (a constant imported from another module is not folded). Keep mock sources in step with `DEFAULT_SOURCES`.
 - Activity is not in the menu (it is a log, not part of the find → qualify → apply flow); it is linked from Today's "Last check".
 - Beta scope (2026-11-17, user decision): the UI hides fully automatic mode (shown only if the saved mode is already `auto`, so the user can switch away), offers no "Add a source"/"Edit" on Sources (on/off, Test, health only; user-added sources can still be deleted), and folds bid types, keywords, site-reading options and the service-area lists into collapsed "Advanced" sections. Server/API support for all of these stays, with its tests.
+
+- Product decisions (2026-12-01, user): sold as a downloadable desktop app, no user accounts/database/backend. Pricing model approved: one-time purchase incl. 12 months of updates, optional yearly renewal. Platform: Windows first, Mac second, one Electron codebase. Release ladder: v1 Greater Victoria only, personal beta by the owner alone; v2 all Vancouver Island; v3 all BC; v4 all Canada; v5 other industries (clone for other trades that win work by online bidding). Region/industry must therefore be data (packs), not code.
 
 ## Done (254 tests passing; demo verified in a browser)
 - Everything in docs/PLAN.md phases 1–3. App builds, runs, and works end to end in demo mode.

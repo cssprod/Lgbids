@@ -6,6 +6,13 @@ This plan is proposals for the owner to approve. It does not change the recorded
 
 ---
 
+## 0. Decisions recorded 2026-12-01
+- Name: **Early Bids Get Work (EBGW)**. Pricing model approved (one-time incl. 12 months updates, optional yearly renewal; exact amounts still to be tested).
+- Platform: **Windows first, macOS second, one Electron codebase.** Reason: small landscaping/grounds firms and their office staff are mostly on Windows PCs; Windows needs no Apple account/notarisation to start; Mac is added from the same code once Windows is stable. A browser-only web app was rejected: it needs a server, which would reintroduce accounts and hosting.
+- Release ladder: v1 Greater Victoria only, **personal beta by the owner alone** → v2 Vancouver Island → v3 BC → v4 Canada → v5 other industries (clone for other bid-driven trades).
+- Consequence for v1: code signing, the licence/trial system, storefront and ads are **not** needed for a one-person beta. v1 = installer for the owner's own computer + onboarding + reliability. Licensing/signing/storefront move to the v1.5 "commercial release" gate once the beta proves the product finds real bids.
+- Consequence for architecture: region and industry are **data packs** (sources, place names, service lexicon, alert parsers, wording), not code, so v2–v5 are pack additions. Keep Greater Victoria hard-coded assumptions (`defaultRegion()`, Victoria municipalities, lexicon) behind that pack boundary.
+
 ## 1. Where the product stands vs. "something people buy"
 
 | Area | Today | Needed to sell |
