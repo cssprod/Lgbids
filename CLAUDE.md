@@ -39,7 +39,7 @@ Node >= 22.13, TypeScript (ESM, `.js` import suffixes), Fastify 5, built-in `nod
 - Tests: tests/dates, matching, connectors.
 
 ## Remaining work
-See docs/PLAN.md (phases 1–5) and docs/PLAN-QA.md (quality and lead-generation plan, 2026-12-01). Older list below is superseded.
+See docs/PLAN.md (phases 1–5), docs/PLAN-QA.md (quality and lead-generation plan, 2026-12-01) and docs/PLAN-PRODUCT.md (proposal: sellable desktop product, awaiting owner approval; does not change the Decisions above). Older list below is superseded.
 
 ## Remaining work (old)
 - [ ] `db/store.ts`: repositories + row mappers; opportunity upsert (keep richer detail fields, detect closing-date change, content hash), cross-source dedupe via `ref_key`/`title_key` (`orgKey:refKey`, `orgKey:titleKey`, closings within 36 h) setting `duplicate_of` and merging empty fields.
