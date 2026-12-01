@@ -32,8 +32,10 @@ export function priceFromCost(cost: number, settings: EstimatingSettings): numbe
 
 function priceLine(line: EstimateLine, settings: EstimatingSettings): EstimateLineResult {
   const { rate, isDefault } = rateFor(line, settings);
-  const work = line.quantity / rate;
-  const travel = (line.sites * settings.travelMinutesPerSite) / 60;
+  // A line with nothing to do adds neither cost nor price, so no travel is counted for it either.
+  const active = line.quantity > 0;
+  const work = active ? line.quantity / rate : 0;
+  const travel = active ? (line.sites * settings.travelMinutesPerSite) / 60 : 0;
   const hourCost = crewHourCost(settings);
   const costPerVisit = (work + travel) * hourCost;
   const wanted = priceFromCost(costPerVisit, settings);

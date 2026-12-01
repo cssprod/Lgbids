@@ -5,6 +5,7 @@ import { NOTICE_TYPE_LABELS, SERVICE_LABELS, SUBMISSION_METHOD_LABELS } from '..
 import { useAction, useDocumentTitle, useFormat, useResource } from '../hooks.js';
 import { ApplicationChip, DecisionChip, ReasonList, ScoreBadge } from '../components/status.js';
 import { Icon } from '../components/Icon.js';
+import { EstimatePanel } from './EstimatePanel.js';
 import { Term } from '../components/Popover.js';
 import { BackLink, Callout, ErrorBox, ExternalLink, Live, Loading, PlainText, Section } from '../components/ui.js';
 
@@ -180,6 +181,8 @@ export function OpportunityDetailPage() {
           </Section>
 
           {a?.contract?.recurring ? <ContractCard terms={a.contract} /> : null}
+
+          {isOpen && a && o.decision !== 'unsuitable' ? <EstimatePanel opportunityId={o.id} hasApplication={!!o.application} onApplied={() => res.reload()} /> : null}
 
           <Section title="Requirements">
             {a && a.requirements.length > 0 ? (

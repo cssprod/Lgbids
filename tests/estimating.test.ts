@@ -67,6 +67,12 @@ describe('pricing arithmetic', () => {
     expect(estimate(input({ lines: [line] }), own).lines[0]!.workHoursPerVisit).toBe(2);
     expect(estimate(input({ lines: [{ ...line, rateOverride: 1000 }] }), own).lines[0]!.workHoursPerVisit).toBe(8);
   });
+  it('counts no cost or travel for a line with no quantity', () => {
+    const r = estimate(input({ lines: [{ id: 'a', task: 'mowing', label: '', quantity: 20000, visitsPerYear: 30, sites: 1, rateOverride: 2000, note: '' }, { id: 'z', task: 'beds', label: '', quantity: 0, visitsPerYear: 15, sites: 14, rateOverride: null, note: '' }] }), settings);
+    expect(r.lines[1]!.costPerYear).toBe(0);
+    expect(r.crewHoursPerYear).toBe(315);
+    expect(r.marginPercent).toBe(20);
+  });
   it('is empty and quiet with no lines', () => {
     const r = estimate(input({ lines: [] }), settings);
     expect(r.pricePerYear).toBe(0);
