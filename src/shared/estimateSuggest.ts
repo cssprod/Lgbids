@@ -1,5 +1,5 @@
-import type { ContractTerms } from '../../shared/schemas.js';
-import { TASKS, type EstimateLine, type TaskKey } from '../../shared/estimating.js';
+import type { ContractTerms } from './schemas.js';
+import { TASKS, type EstimateLine, type TaskKey } from './estimating.js';
 
 /** The task in the catalogue a frequency read from a notice belongs to. */
 const TASK_FOR: Record<string, TaskKey> = {

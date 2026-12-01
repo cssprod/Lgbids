@@ -1,4 +1,4 @@
-import { TASKS, type EstimateInput, type EstimateLine, type EstimateLineResult, type EstimateResult, type EstimateYear, type EstimatingSettings } from '../../shared/estimating.js';
+import { TASKS, type EstimateInput, type EstimateLine, type EstimateLineResult, type EstimateResult, type EstimateYear, type EstimatingSettings } from './estimating.js';
 
 /**
  * Turns quantities and visit counts into hours, cost and price.

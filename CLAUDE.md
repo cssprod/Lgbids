@@ -28,7 +28,9 @@ Node >= 22.13, TypeScript (ESM, `.js` import suffixes), Fastify 5, built-in `nod
 - Private-use focus (2026-12-01, user decision): the app is for the user alone for now. The accounts/TOTP work (M0.1) stops after its groundwork (`auth/passwords.ts`, `auth/totp.ts`, `users` table + store methods; routes/UI not built, `APP_PASSWORD` is enough). Next: M1 finishing, then M3 estimating.
 - M1 done: `matching/contractTerms.ts` reads term, options, season, visit frequency, sites, quantities, price basis, evaluation weights, escalation, termination from notice text with the source words; stored in `analysis.contract`; `?recurring=1` filter; `.analyse` adds a "Recurring work" reason (no score change).
 
-## Done (274 tests passing; demo verified in a browser)
+- M3 first slice done: pricing engine in `src/shared/estimatePrice.ts` (shared so the prototype mock uses it), settings key `estimating` (company costs + production rates, starting guesses are flagged), `estimates` table (migration 3), approval only counts for the saved figures, "Use price" writes `applications.price_total`/`price_notes`.
+
+## Done (287 tests passing; demo verified in a browser)
 - Everything in docs/PLAN.md phases 1–3. App builds, runs, and works end to end in demo mode.
 - UI design & usability pass (docs/PLAN.md, phases A–F): tokens, icons, nav badges, redesigned pages; verified in the browser (light/dark, 1280/390, keyboard, golden paths).
 - UI pass 2 (docs/PLAN.md, phases 1–6): first-run steps leading to the alert inbox, new-since-last-visit, filters, quick decisions with Undo toasts, per-bid calendar, application autosave/step bar/preview, Help + glossary + score reasons, theme choice, skeletons, lazy loading, compressed/cached assets. axe 0 violations; Lighthouse mobile 94–96 / 100 / 100.

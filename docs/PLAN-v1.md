@@ -84,6 +84,7 @@
 *Exit:* the demo shows a notice from each new route (RFP e-mail, quote request, award record); the coverage view lists every buyer; public routes pass rate-limit and abuse tests.
 
 ## M3 — Estimating and pricing engine (≈ 3 weeks; the core addition)
+**Status 2026-12-01 (first slice, private use):** pricing engine (`src/shared/estimatePrice.ts`, hand-checked tests), suggestions from the notice (`estimateSuggest.ts`), `estimates` table, `/api/opportunities/:id/estimate[/apply]`, `/api/settings/estimating`, and a Price estimate panel on the notice page (lines, costs and production rates, approval tick, put the yearly or whole-term price on the application). Money is dollars rounded to the cent (not integer cents). Not yet: map takeoff, crew capacity, buyer price forms (PDF/XLSX), price-schedule attachment in the package, actual-hours report.
 1. **Pure module `src/server/estimating/`**, fully unit-tested, money in cents:
    - `catalogue.ts`: default maintenance tasks — mowing (rotary, reel, flail), trimming, edging, blowing, litter, bed weeding, mulching, shrub pruning, hedges, leaf clean-up, aeration, overseeding, top-dressing, fertilising, sports-field lining, irrigation start-up / monthly check / winterising, snow plowing, salting and shovelling, invasive plant removal. Each has a unit and a default production rate labelled "starting point — set your own", and these rates never appear in a bid.
    - `season.ts`: a Victoria growing-season calendar (mowing weeks per month, editable); frequency → visits per year.

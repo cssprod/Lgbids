@@ -33,6 +33,9 @@ import type {
 } from '../shared/schemas.js';
 import { automationSchema, profileSchema, sourceConfigSchema } from '../shared/schemas.js';
 import type { MockResponse } from './api.js';
+import { estimateInputSchema, estimatingSettingsSchema, type EstimateInput, type EstimateResponse, type EstimatingSettings } from '../shared/estimating.js';
+import { estimate } from '../shared/estimatePrice.js';
+import { suggestLines } from '../shared/estimateSuggest.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -470,6 +473,8 @@ let sources: SourceRecord[] = [
 ];
 
 let automation: AutomationSettings = automationSchema.parse({ notifyEmail: 'office@garryoak.example' });
+let estimating: EstimatingSettings = estimatingSettingsSchema.parse({});
+const estimates = new Map<number, { input: EstimateInput; updatedAt: string }>();
 let region: RegionSettings = {
   places: ['Victoria', 'Saanich', 'Oak Bay', 'Esquimalt', 'View Royal', 'Langford', 'Colwood', 'Metchosin', 'Sooke', 'Sidney', 'North Saanich', 'Central Saanich'],
   excludePlaces: ['Salt Spring Island', 'Port Renfrew'],
@@ -802,6 +807,38 @@ async function route(method: string, fullPath: string, rawBody: unknown): Promis
   if (path === '/api/settings/region/reset') {
     region = structuredClone(defaultRegion);
     return ok(region);
+  }
+  if (path === '/api/settings/estimating') {
+    if (method === 'PUT') estimating = estimatingSettingsSchema.parse(body);
+    return ok(estimating);
+  }
+  if ((r = m(/^\/api\/opportunities\/(\d+)\/estimate(\/apply)?$/))) {
+    const o = opportunities.find((x) => x.id === Number(r![1]));
+    if (!o) return fail(404, 'That opportunity no longer exists.');
+    const contract = o.analysis?.contract ?? null;
+    const respond = (): EstimateResponse => {
+      const saved = estimates.get(o.id);
+      const input = saved?.input ?? estimateInputSchema.parse({ termMonths: contract?.termMonths?.value ?? 12 });
+      return { opportunityId: o.id, input, result: estimate(input, estimating), settings: estimating, updatedAt: saved?.updatedAt ?? null, suggested: suggestLines(contract) };
+    };
+    if (r[2]) {
+      const saved = estimates.get(o.id);
+      const a = applications.find((x) => x.opportunityId === o.id);
+      if (!saved || !saved.input.approved) return fail(409, 'Tick “I have checked these figures” on the estimate before using its price.');
+      if (!a) return fail(409, 'There is no application for this notice yet. Choose “Pursue” first.');
+      const res = estimate(saved.input, estimating);
+      a.priceTotal = body.basis === 'term' ? res.basePriceTotal : res.pricePerYear;
+      a.priceNotes = `Price from the estimate (${res.pricePerYear.toLocaleString('en-CA', { style: 'currency', currency: 'CAD' })} a year, before GST).`;
+      return ok(recompute(a));
+    }
+    if (method === 'PUT') {
+      const saved = estimates.get(o.id);
+      const input = estimateInputSchema.parse(body);
+      const figures = (i: EstimateInput) => JSON.stringify({ ...i, approved: false, note: '' });
+      const unchanged = !!saved && figures(saved.input) === figures(input);
+      estimates.set(o.id, { input: { ...input, approved: input.approved && unchanged }, updatedAt: new Date().toISOString() });
+    }
+    return ok(respond());
   }
   if (path === '/api/settings/region') {
     if (method === 'PUT') region = body as unknown as RegionSettings;

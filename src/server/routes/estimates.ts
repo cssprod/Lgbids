@@ -2,8 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { estimateInputSchema, estimatingSettingsSchema, type EstimateInput, type EstimateResponse } from '../../shared/estimating.js';
 import type { ApplicationStatus } from '../../shared/schemas.js';
-import { estimate } from '../estimating/price.js';
-import { suggestLines } from '../estimating/suggest.js';
+import { estimate } from '../../shared/estimatePrice.js';
+import { suggestLines } from '../../shared/estimateSuggest.js';
 import { ApiError, idParam, notFound, parseBody, type RouteContext } from './util.js';
 
 const OPEN_STATUSES: ApplicationStatus[] = ['needs_input', 'ready'];

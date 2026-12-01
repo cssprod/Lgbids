@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estimateInputSchema, estimatingSettingsSchema, type EstimateInput } from '../src/shared/estimating.js';
-import { crewHourCost, estimate, priceFromCost, termYears } from '../src/server/estimating/price.js';
-import { suggestLines } from '../src/server/estimating/suggest.js';
+import { crewHourCost, estimate, priceFromCost, termYears } from '../src/shared/estimatePrice.js';
+import { suggestLines } from '../src/shared/estimateSuggest.js';
 import { readContractTerms } from '../src/server/matching/contractTerms.js';
 
 const settings = estimatingSettingsSchema.parse({
