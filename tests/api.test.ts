@@ -241,6 +241,16 @@ afterEach(async () => {
   }
 });
 
+describe('local-only server', () => {
+  it('refuses a request that names another host (DNS rebinding)', async () => {
+    const { app } = await harness();
+    const bad = await app.inject({ method: 'GET', url: '/api/sources', headers: { host: 'evil.example' } });
+    expect(bad.statusCode).toBe(403);
+    const ok = await app.inject({ method: 'GET', url: '/api/sources', headers: { host: '127.0.0.1:3000' } });
+    expect(ok.statusCode).toBe(200);
+  });
+});
+
 describe('sign-in', () => {
   it('is open when no password is set', async () => {
     const { app } = await harness();

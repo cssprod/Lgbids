@@ -167,3 +167,12 @@ Rough total: 35–40 build days plus external lead time; **critical path = certi
 - `electron/main.mjs` starts the unchanged server (`dist/server`) inside Electron on a free `127.0.0.1` port with the data in the OS user-data folder, single-instance lock, external links opened in the normal browser. Smoke test under Xvfb: `/api/health` returns 200 (`EBGW_SMOKE=1 npx electron --no-sandbox .`).
 - Run it: `npm run desktop` (builds, then opens the window).
 - Still to do in Phase 1: per-launch API token (2.2), keychain secrets, tray + start-at-login, remove login/session/host options from the product build, installer (electron-builder) and CI.
+
+## 14. Packaging and publishing (done 2026-12-01)
+- `electron-builder.yml` + scripts `npm run pack` (unpacked app) / `npm run dist` (installer). Windows NSIS (one click, per-user, desktop and Start-menu shortcut), macOS dmg, Linux AppImage for testing.
+- **The packaged app was smoke-tested**: the Linux unpacked build (asar, no repo files) serves `/api/health` and the web UI (`SMOKE 200 200`). Windows/macOS installers are built only on GitHub runners and are not yet verified on a real machine.
+- `electron/main.mjs`: tray icon, closing the window keeps checking in the tray, "Start when I sign in" toggle (off by default), opens hidden when started at sign-in, single-instance fix, sandboxed renderer.
+- `.github/workflows/ci.yml` (typecheck, tests, build on every push) and `release.yml` (push a `v*` tag → Windows `.exe` and Mac `.dmg` built on GitHub → draft Release). Signing is picked up automatically from secrets `CSC_LINK` / `CSC_KEY_PASSWORD`.
+- `docs/PUBLISHING.md`: the five-step release routine.
+- Security: loopback-only server now also refuses any Host name other than this computer (DNS-rebinding guard, tested).
+- Not yet done: per-launch API token, keychain for passwords, one first-run wizard (today's first-run steps on Today remain), licence/trial, signing, auto-update, Sample-data mode replacing demo flags, region packs.

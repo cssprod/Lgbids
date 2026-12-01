@@ -27,7 +27,8 @@ Node >= 22.13, TypeScript (ESM, `.js` import suffixes), Fastify 5, built-in `nod
 
 - Product decisions (2026-12-01, user): sold as a downloadable desktop app, no user accounts/database/backend. Pricing model approved: one-time purchase incl. 12 months of updates, optional yearly renewal. Platform: Windows first, Mac second, one Electron codebase. Release ladder: v1 Greater Victoria only, personal beta by the owner alone; v2 all Vancouver Island; v3 all BC; v4 all Canada; v5 other industries (clone for other trades that win work by online bidding). Region/industry must therefore be data (packs), not code.
 
-## Done (254 tests passing; demo verified in a browser)
+## Done (256 tests passing; demo verified in a browser)
+- Desktop packaging (2026-12-01): electron/main.mjs, electron-builder.yml, CI + release workflows, docs/PUBLISHING.md; packaged Linux build smoke-tested. Release = push a `v*` tag.
 - Everything in docs/PLAN.md phases 1–3. App builds, runs, and works end to end in demo mode.
 - UI design & usability pass (docs/PLAN.md, phases A–F): tokens, icons, nav badges, redesigned pages; verified in the browser (light/dark, 1280/390, keyboard, golden paths).
 - UI pass 2 (docs/PLAN.md, phases 1–6): first-run steps leading to the alert inbox, new-since-last-visit, filters, quick decisions with Undo toasts, per-bid calendar, application autosave/step bar/preview, Help + glossary + score reasons, theme choice, skeletons, lazy loading, compressed/cached assets. axe 0 violations; Lighthouse mobile 94–96 / 100 / 100.

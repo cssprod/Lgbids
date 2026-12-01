@@ -64,6 +64,17 @@ function crossOrigin(req: FastifyRequest): boolean {
   }
 }
 
+/**
+ * On a loopback-only server a web page on another site could still reach it by pointing its own
+ * name at 127.0.0.1 ("DNS rebinding") and read the answers. Real requests always name this
+ * computer, so any other Host name is refused.
+ */
+function foreignHost(req: FastifyRequest, loopbackOnly: boolean): boolean {
+  if (!loopbackOnly) return false;
+  const host = (req.headers.host ?? '').toLowerCase().replace(/:\d+$/, '');
+  return !['127.0.0.1', 'localhost', '[::1]'].includes(host);
+}
+
 export async function buildApp(deps: AppDeps, pipeline: Pipeline, scheduler: Scheduler): Promise<FastifyInstance> {
   const app = Fastify({
     logger: process.env.NODE_ENV === 'test' || process.env.VITEST ? false : { level: process.env.LOG_LEVEL ?? 'info' },
@@ -90,6 +101,10 @@ export async function buildApp(deps: AppDeps, pipeline: Pipeline, scheduler: Sch
 
   app.addHook('onRequest', async (req, reply) => {
     reply.headers(SECURITY_HEADERS);
+    if (foreignHost(req, ['127.0.0.1', 'localhost', '::1'].includes(deps.config.host))) {
+      reply.code(403).send({ error: 'This request did not address this computer and was refused.' });
+      return reply;
+    }
     if (crossOrigin(req)) {
       reply.code(403).send({ error: 'This request came from another website and was refused.' });
       return reply;
