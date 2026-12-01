@@ -15,6 +15,7 @@ import {
 import { closingDeadline, formatLocal } from '../util/dates.js';
 import { normalize, phraseRegex } from '../util/text.js';
 import { assessArea } from './geo.js';
+import { maximumTermMonths, readContractTerms, seasonMonths } from './contractTerms.js';
 import { detectNoticeType } from './notice.js';
 import { assessRelevance, BORDERLINE_AT, RELEVANT_AT } from './relevance.js';
 import { buildRequirements, extractFacts, type NoticeFacts, type PricingKind } from './requirements.js';
@@ -62,6 +63,8 @@ export interface AnalyseResult {
   analysis: Analysis;
   facts: NoticeFacts;
 }
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -193,6 +196,23 @@ export function analyse(input: AnalyseInput, ctx: AnalyseContext): AnalyseResult
   const upcomingMeeting = requirements.find((r) => r.key === 'site_meeting' && r.met === null && facts.siteMeeting?.mandatory);
   if (upcomingMeeting) warn(`Mandatory site meeting: ${upcomingMeeting.detail}. You must attend before bidding.`, false);
 
+  // --- Recurring contract? -----------------------------------------------------
+  const contract = readContractTerms(fullText);
+  if (contract.recurring) {
+    const bits: string[] = [];
+    if (contract.termMonths) {
+      const m = contract.termMonths.value;
+      bits.push(m % 12 === 0 ? `${m / 12}-year term` : `${m}-month term`);
+      const max = maximumTermMonths(contract);
+      if (max && max > m) bits.push(`up to ${Math.round((max / 12) * 10) / 10} years with options`);
+    }
+    if (contract.season) bits.push(`season ${MONTH_NAMES[contract.season.value.startMonth - 1]}–${MONTH_NAMES[contract.season.value.endMonth - 1]} (${seasonMonths(contract.season.value)} months)`);
+    if (contract.siteCount) bits.push(`${contract.siteCount.value} sites`);
+    const mowing = contract.frequencies.find((f) => f.perYear);
+    if (mowing) bits.push(`about ${mowing.perYear} ${mowing.task} visits a year`);
+    good(`Recurring work${bits.length ? `: ${bits.join(', ')}` : ''}.`);
+  }
+
   // --- Pricing basis ------------------------------------------------------------
   let pricing: PricingKind = facts.pricing;
   if (noticeType === 'RFSQ' || noticeType === 'RFEOI' || noticeType === 'RFI') pricing = pricing === 'lump_sum' ? 'lump_sum' : 'none';
@@ -235,6 +255,7 @@ export function analyse(input: AnalyseInput, ctx: AnalyseContext): AnalyseResult
       requirements,
       pricing,
       alsoListed: [],
+      contract,
     },
   };
 }

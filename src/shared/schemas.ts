@@ -372,6 +372,58 @@ export interface Requirement {
   met: boolean | null;
 }
 
+/** A value read from the notice, with the words it was read from so a person can check it. */
+export interface Sourced<T> {
+  value: T;
+  source: string;
+}
+
+export interface ContractFrequency {
+  /** What is done, e.g. "mowing", "snow clearing", "litter pickup". */
+  task: string;
+  /** The words as written, e.g. "weekly" or "26 cuts". */
+  text: string;
+  /** Visits per year when it can be worked out, else null. */
+  perYear: number | null;
+  source: string;
+}
+
+export interface ContractQuantity {
+  /** Area in square metres, length in metres, or a plain count. */
+  value: number;
+  unit: 'm2' | 'm' | 'count';
+  /** What it counts, e.g. "turf", "hedge", "trees". May be empty. */
+  what: string;
+  source: string;
+}
+
+export interface EvaluationCriterion {
+  criterion: string;
+  weight: number;
+  unit: '%' | 'points';
+  source: string;
+}
+
+/** What a notice says about a recurring (multi-visit or multi-year) contract. */
+export interface ContractTerms {
+  /** Looks like ongoing maintenance rather than a one-off job. */
+  recurring: boolean;
+  /** Why it was judged recurring, as short phrases. */
+  signals: string[];
+  termMonths: Sourced<number> | null;
+  optionCount: Sourced<number> | null;
+  optionMonths: number | null;
+  season: Sourced<{ startMonth: number; endMonth: number }> | null;
+  frequencies: ContractFrequency[];
+  siteCount: Sourced<number> | null;
+  quantities: ContractQuantity[];
+  /** How the buyer wants the price: a yearly total, per visit, a unit-price schedule or hourly. */
+  priceBasis: Sourced<('annual' | 'per_visit' | 'unit_rates' | 'hourly')[]> | null;
+  evaluation: EvaluationCriterion[];
+  priceEscalation: Sourced<string> | null;
+  terminationForConvenience: Sourced<string> | null;
+}
+
 export interface Analysis {
   relevance: number;
   matchedTerms: string[];
@@ -382,6 +434,8 @@ export interface Analysis {
   requirements: Requirement[];
   pricing: 'rates' | 'lump_sum' | 'none' | 'unknown';
   alsoListed: { source: string; url: string }[];
+  /** Contract terms read from the notice; absent on results saved before this was added. */
+  contract?: ContractTerms | null;
 }
 
 export interface Opportunity {
