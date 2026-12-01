@@ -1,12 +1,61 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
-import type { Opportunity, Requirement, UserDecision } from '../../shared/schemas.js';
+import type { ContractTerms, Opportunity, Requirement, UserDecision } from '../../shared/schemas.js';
 import { NOTICE_TYPE_LABELS, SERVICE_LABELS, SUBMISSION_METHOD_LABELS } from '../../shared/schemas.js';
 import { useAction, useDocumentTitle, useFormat, useResource } from '../hooks.js';
 import { ApplicationChip, DecisionChip, ReasonList, ScoreBadge } from '../components/status.js';
 import { Icon } from '../components/Icon.js';
 import { Term } from '../components/Popover.js';
 import { BackLink, Callout, ErrorBox, ExternalLink, Live, Loading, PlainText, Section } from '../components/ui.js';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const PRICE_BASIS = { annual: 'a yearly total', per_visit: 'a price per visit', unit_rates: 'a schedule of unit prices', hourly: 'hourly rates' } as const;
+
+function years(months: number): string {
+  return months % 12 === 0 ? `${months / 12} year${months === 12 ? '' : 's'}` : `${months} months`;
+}
+
+/** What the notice says about a recurring contract, each line with the words it came from. */
+function ContractCard({ terms }: { terms: ContractTerms }) {
+  const rows: { label: string; value: string; source: string }[] = [];
+  if (terms.termMonths) rows.push({ label: 'Term', value: years(terms.termMonths.value), source: terms.termMonths.source });
+  if (terms.optionCount)
+    rows.push({
+      label: 'Options to renew',
+      value: `${terms.optionCount.value}${terms.optionMonths ? ` × ${years(terms.optionMonths)}` : ''}`,
+      source: terms.optionCount.source,
+    });
+  if (terms.season) rows.push({ label: 'Season', value: `${MONTHS[terms.season.value.startMonth - 1]} to ${MONTHS[terms.season.value.endMonth - 1]}`, source: terms.season.source });
+  if (terms.siteCount) rows.push({ label: 'Sites', value: String(terms.siteCount.value), source: terms.siteCount.source });
+  for (const f of terms.frequencies) rows.push({ label: f.task[0]!.toUpperCase() + f.task.slice(1), value: `${f.text}${f.perYear ? ` (about ${f.perYear} a year)` : ''}`, source: f.source });
+  for (const q of terms.quantities) {
+    const value = q.unit === 'm2' ? `${q.value.toLocaleString('en-CA')} m²` : q.unit === 'm' ? `${q.value.toLocaleString('en-CA')} m` : q.value.toLocaleString('en-CA');
+    rows.push({ label: q.what ? `Size (${q.what})` : 'Size', value, source: q.source });
+  }
+  if (terms.priceBasis) rows.push({ label: 'Price asked as', value: terms.priceBasis.value.map((b) => PRICE_BASIS[b]).join(', '), source: terms.priceBasis.source });
+  for (const e of terms.evaluation) rows.push({ label: `Judged on ${e.criterion}`, value: `${e.weight} ${e.unit === '%' ? '%' : 'points'}`, source: e.source });
+  if (terms.priceEscalation) rows.push({ label: 'Price changes', value: 'The notice mentions price adjustments', source: terms.priceEscalation.source });
+  if (terms.terminationForConvenience) rows.push({ label: 'Ending early', value: 'The buyer can end it early', source: terms.terminationForConvenience.source });
+  return (
+    <Section title="Contract at a glance">
+      <p className="small muted">Read automatically from the notice. Check anything you rely on against the words shown under each line.</p>
+      <dl className="facts">
+        {rows.map((r, i) => (
+          <div key={`${r.label}-${i}`}>
+            <dt>{r.label}</dt>
+            <dd>
+              {r.value}
+              <details className="small muted">
+                <summary>Where this came from</summary>
+                <q>{r.source}</q>
+              </details>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
+  );
+}
 
 function RequirementRow({ r }: { r: Requirement }) {
   const [cls, symbol, text] =
@@ -129,6 +178,8 @@ export function OpportunityDetailPage() {
               </p>
             ) : null}
           </Section>
+
+          {a?.contract?.recurring ? <ContractCard terms={a.contract} /> : null}
 
           <Section title="Requirements">
             {a && a.requirements.length > 0 ? (

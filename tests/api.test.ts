@@ -710,6 +710,23 @@ describe('opportunities', () => {
     expect(any.total).toBe(3);
   });
 
+  it('filters to recurring contracts', async () => {
+    const { app, deps } = await harness();
+    seedOpportunity(deps, { title: 'One-off planting' });
+    const id = seedOpportunity(deps, { title: 'Parks maintenance, 3 years' });
+    const rec = analysis();
+    rec.contract = {
+      recurring: true, signals: ['a 3-year term'], termMonths: { value: 36, source: 'three years' }, optionCount: null, optionMonths: null,
+      season: null, frequencies: [], siteCount: null, quantities: [], priceBasis: null, evaluation: [], priceEscalation: null, terminationForConvenience: null,
+    };
+    deps.store.saveAnalysis(id, { noticeType: 'RFQ', score: 80, decision: 'suitable', analysis: rec, submissionMethod: 'email', submissionEmail: 'bids@saanich.example', submissionUrl: '' }, NOW);
+    const all = (await app.inject({ method: 'GET', url: '/api/opportunities?view=suitable' })).json();
+    expect(all.total).toBe(2);
+    const only = (await app.inject({ method: 'GET', url: '/api/opportunities?view=suitable&recurring=1' })).json();
+    expect(only.items.map((o: { title: string }) => o.title)).toEqual(['Parks maintenance, 3 years']);
+    expect(only.items[0].analysis.contract.termMonths.value).toBe(36);
+  });
+
   it('lists by view with counts and filters by text', async () => {
     const { app, deps } = await harness();
     seedOpportunity(deps, { title: 'Boulevard Mowing' });

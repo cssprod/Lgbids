@@ -944,6 +944,7 @@ export function createStore(db: Database): Store {
         where.push('o.source_id = :sourceId');
         params.sourceId = filter.sourceId;
       }
+      if (filter.recurring) where.push("json_extract(o.analysis, '$.contract.recurring') = 1");
       if (filter.closingWithinDays !== undefined) {
         // Closing times are stored as UTC ISO strings, so text order is time order.
         where.push('o.closes_at IS NOT NULL AND o.closes_at >= :closeFrom AND o.closes_at <= :closeUntil');

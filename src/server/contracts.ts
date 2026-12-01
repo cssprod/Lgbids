@@ -116,6 +116,8 @@ export interface OpportunityFilter {
   sourceId?: string;
   /** Only notices closing between now and this many days from now. */
   closingWithinDays?: number;
+  /** Only notices read as recurring contracts (several visits or years). */
+  recurring?: boolean;
   limit?: number;
   offset?: number;
 }

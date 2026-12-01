@@ -7,7 +7,7 @@ import { NOTICE_TYPE_LABELS, SUBMISSION_METHOD_LABELS } from '../../shared/schem
 import { isNewSince, lastVisit, useDocumentTitle, useFormat, useResource } from '../hooks.js';
 import { ApplicationChip, DecisionChip, ScoreWithReasons } from '../components/status.js';
 import { Term } from '../components/Popover.js';
-import { Chip, Empty, ErrorBox, PageHeader, SkeletonList } from '../components/ui.js';
+import { Check, Chip, Empty, ErrorBox, PageHeader, SkeletonList } from '../components/ui.js';
 import { Icon } from '../components/Icon.js';
 import { useToast } from '../components/Toast.js';
 
@@ -29,6 +29,10 @@ const EMPTY_TEXT: Record<OpportunityViewName, string> = {
   all: 'No bids have been found yet. Check that your sources are turned on, then press “Run now” on the Today screen.',
 };
 
+function termText(months: number): string {
+  return months % 12 === 0 ? `${months / 12} yr` : `${months} mo`;
+}
+
 const PAGE = 50;
 
 function isView(v: string | null): v is OpportunityViewName {
@@ -42,6 +46,7 @@ export function OpportunitiesPage() {
   const q = params.get('q') ?? '';
   const closing = ['7', '14', '30'].includes(params.get('closing') ?? '') ? params.get('closing')! : '';
   const sourceId = params.get('source') ?? '';
+  const recurring = params.get('recurring') === '1';
   const sources = useResource<SourceRecord[]>('/api/sources');
   const since = lastVisit();
   const closingId = useId();
@@ -81,6 +86,7 @@ export function OpportunitiesPage() {
     if (q) qs.set('q', q);
     if (closing) qs.set('closingWithinDays', closing);
     if (sourceId) qs.set('sourceId', sourceId);
+    if (recurring) qs.set('recurring', '1');
     api.get<OpportunityList>(`/api/opportunities?${qs}`).then(
       (l) => {
         if (!cancelled) {
@@ -98,7 +104,7 @@ export function OpportunitiesPage() {
     return () => {
       cancelled = true;
     };
-  }, [view, q, closing, sourceId, nonce]);
+  }, [view, q, closing, sourceId, recurring, nonce]);
 
   async function loadMore() {
     if (!list) return;
@@ -108,6 +114,8 @@ export function OpportunitiesPage() {
       if (q) qs.set('q', q);
       if (closing) qs.set('closingWithinDays', closing);
       if (sourceId) qs.set('sourceId', sourceId);
+      if (recurring) qs.set('recurring', '1');
+    if (recurring) qs.set('recurring', '1');
       const more = await api.get<OpportunityList>(`/api/opportunities?${qs}`);
       setList({ ...more, items: [...list.items, ...more.items] });
     } catch (e) {
@@ -170,6 +178,7 @@ export function OpportunitiesPage() {
             <option value="14">Closing within 2 weeks</option>
             <option value="30">Closing within 30 days</option>
           </select>
+          <Check label="Recurring contracts only" checked={recurring} onChange={(v) => setParam('recurring', v ? '1' : '')} />
           <label htmlFor={sourceSelectId} className="visually-hidden">
             Found on
           </label>
@@ -198,8 +207,8 @@ export function OpportunitiesPage() {
             })()}
           </p>
           {list.items.length === 0 ? (
-            <Empty title={q || closing || sourceId ? 'Nothing matches these filters.' : 'Nothing here yet.'}>
-              <p>{q || closing || sourceId ? 'Try a shorter word, a wider closing window or all sources.' : EMPTY_TEXT[view]}</p>
+            <Empty title={q || closing || sourceId || recurring ? 'Nothing matches these filters.' : 'Nothing here yet.'}>
+              <p>{q || closing || sourceId || recurring ? 'Try a shorter word, a wider closing window or all sources.' : EMPTY_TEXT[view]}</p>
             </Empty>
           ) : (
             <ul className="opp-list list-card">
@@ -272,6 +281,11 @@ function OpportunityRow({ o, isNew, onChanged }: { o: Opportunity; isNew: boolea
           {isNew ? (
             <Chip tone="info" symbol="•">
               New
+            </Chip>
+          ) : null}
+          {o.analysis?.contract?.recurring ? (
+            <Chip tone="good" symbol="↻">
+              Recurring{o.analysis.contract.termMonths ? ` · ${termText(o.analysis.contract.termMonths.value)}` : ''}
             </Chip>
           ) : null}
           <DecisionChip decision={o.decision} userDecision={o.userDecision} />
