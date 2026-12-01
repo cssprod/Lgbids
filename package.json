@@ -2,7 +2,7 @@
   "name": "lgbids",
   "version": "0.1.0",
   "private": true,
-  "description": "Finds, qualifies and applies to gardening and landscaping bid opportunities in Greater Victoria, BC.",
+  "description": "Early Bids Get Work: finds, qualifies and prepares bids for gardening and landscaping contracts in Greater Victoria, BC.",
   "type": "module",
   "engines": {
     "node": ">=22.13"
@@ -22,7 +22,9 @@
     "check-sources": "tsx src/server/cli/checkSources.ts",
     "run-once": "tsx src/server/cli/runOnce.ts",
     "demo": "tsx src/server/cli/demo.ts",
-    "desktop": "npm run build && electron ."
+    "desktop": "npm run build && electron .",
+    "pack": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
@@ -51,6 +53,7 @@
     "@types/smtp-server": "^3.5.13",
     "@vitejs/plugin-react": "^6.3.0",
     "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "mailparser": "^3.14.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -61,5 +64,6 @@
     "vite": "^8.3.8",
     "vitest": "^5.1.0"
   },
-  "main": "electron/main.mjs"
+  "main": "electron/main.mjs",
+  "author": "Early Bids Get Work"
 }

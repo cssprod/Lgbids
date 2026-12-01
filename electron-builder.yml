@@ -1,0 +1,38 @@
+# Packaging for Early Bids Get Work. Windows first, macOS second, Linux for testing.
+# Built by .github/workflows/release.yml (push a tag like v0.1.0); nothing here needs a server.
+appId: ca.earlybidsgetwork.app
+productName: Early Bids Get Work
+copyright: Copyright © Early Bids Get Work
+directories:
+  output: release
+  buildResources: build
+files:
+  - electron/**
+  - dist/server/**
+  - dist/shared/**
+  - dist/web/**
+  - package.json
+  - "!**/*.map"
+  - "!**/*.br"
+  - "!**/*.gz"
+asar: true
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: build/icon.png
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+mac:
+  target: [{ target: dmg, arch: [x64, arm64] }]
+  icon: build/icon.png
+  category: public.app-category.business
+linux:
+  target: [AppImage]
+  icon: build/icon.png
+  category: Office
+  executableName: early-bids-get-work
+publish: null
