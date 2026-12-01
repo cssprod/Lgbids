@@ -7,6 +7,7 @@ import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, ty
 import type { AppDeps, Pipeline, Scheduler } from './contracts.js';
 import { registerApplications } from './routes/applications.js';
 import { registerAuth } from './routes/auth.js';
+import { registerEstimates } from './routes/estimates.js';
 import { registerDocuments } from './routes/documents.js';
 import { registerOpportunities } from './routes/opportunities.js';
 import { registerRuns } from './routes/runs.js';
@@ -115,6 +116,7 @@ export async function buildApp(deps: AppDeps, pipeline: Pipeline, scheduler: Sch
   registerRuns(app, ctx);
   registerOpportunities(app, ctx);
   registerApplications(app, ctx);
+  registerEstimates(app, ctx);
   registerSettings(app, ctx);
   registerSources(app, ctx);
   registerDocuments(app, ctx);

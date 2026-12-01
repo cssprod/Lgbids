@@ -29,6 +29,7 @@ import type {
 import type { HttpClient } from './http/client.js';
 import type { RawOpportunity } from './sources/types.js';
 import type { UserRole } from '../shared/api.js';
+import type { EstimatingSettings } from '../shared/estimating.js';
 
 /**
  * The seams between the server's modules. Each module is written against
@@ -265,6 +266,10 @@ export interface Store {
   /** End every session of an account, except optionally one. */
   deleteUserSessions(userId: number, exceptToken?: string): void;
 
+  // price estimates
+  getEstimate(opportunityId: number): { input: unknown; updatedAt: string } | undefined;
+  saveEstimate(opportunityId: number, input: unknown, now: Date): string;
+
   // user accounts
   countUsers(): number;
   listUsers(): UserRecord[];
@@ -298,6 +303,8 @@ export interface SettingsService {
   /** Record a successful connection test. */
   markAlertInboxVerified(at: Date): void;
   resetRegion(): RegionSettings;
+  getEstimating(): EstimatingSettings;
+  setEstimating(value: unknown): EstimatingSettings;
 }
 
 /** Uploaded files on disk under <dataDir>/files. Names are generated, never user-supplied. */

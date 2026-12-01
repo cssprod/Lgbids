@@ -1288,6 +1288,27 @@ export function createStore(db: Database): Store {
       db.run('DELETE FROM sessions WHERE user_id = :userId AND token != :except', { userId, except: exceptToken ?? '' });
     },
 
+    // ---- price estimates -------------------------------------------------
+    getEstimate(opportunityId) {
+      const row = db.get<{ input: string; updated_at: string }>('SELECT input, updated_at FROM estimates WHERE opportunity_id = :id', { id: opportunityId });
+      if (!row) return undefined;
+      try {
+        return { input: JSON.parse(row.input) as unknown, updatedAt: row.updated_at };
+      } catch {
+        return undefined;
+      }
+    },
+
+    saveEstimate(opportunityId, input, now) {
+      const at = nowIso(now);
+      db.run(
+        `INSERT INTO estimates (opportunity_id, input, updated_at) VALUES (:id, :input, :at)
+         ON CONFLICT(opportunity_id) DO UPDATE SET input = :input, updated_at = :at`,
+        { id: opportunityId, input: JSON.stringify(input), at },
+      );
+      return at;
+    },
+
     // ---- user accounts ---------------------------------------------------
     countUsers() {
       return db.get<{ n: number }>('SELECT COUNT(*) AS n FROM users')?.n ?? 0;

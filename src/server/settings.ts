@@ -1,3 +1,4 @@
+import { estimatingSettingsSchema } from '../shared/estimating.js';
 import type { z } from 'zod';
 import {
   alertInboxSchema,
@@ -22,7 +23,7 @@ import { defaultRegion } from './matching/geo.js';
 /** The built-in source that reads the alert inbox (see sources/registry.ts). */
 export const ALERT_SOURCE_ID = 'email-alerts';
 
-const KEYS = { profile: 'profile', automation: 'automation', email: 'email', region: 'region', alertInbox: 'alertInbox' } as const;
+const KEYS = { profile: 'profile', automation: 'automation', email: 'email', region: 'region', alertInbox: 'alertInbox', estimating: 'estimating' } as const;
 
 /** SMTP settings that can come from the environment, so a server can be configured without the UI. */
 const EMAIL_ENV: { field: keyof EmailSettings; name: string }[] = [
@@ -120,6 +121,16 @@ export function createSettings(store: Store, env: NodeJS.ProcessEnv = process.en
       store.setSetting(KEYS.profile, profile, now());
       recompute(false);
       return profile;
+    },
+
+    getEstimating() {
+      return read(KEYS.estimating, estimatingSettingsSchema);
+    },
+
+    setEstimating(value) {
+      const settings = estimatingSettingsSchema.parse(value);
+      store.setSetting(KEYS.estimating, settings, now());
+      return settings;
     },
 
     getAutomation(): AutomationSettings {

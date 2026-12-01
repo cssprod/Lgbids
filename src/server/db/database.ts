@@ -284,6 +284,14 @@ const MIGRATIONS: string[] = [
   ALTER TABLE sessions ADD COLUMN stage TEXT NOT NULL DEFAULT 'full';
   ALTER TABLE events ADD COLUMN actor_user_id INTEGER;
   `,
+  // 3: one price estimate per notice (the lines and term as JSON).
+  `
+  CREATE TABLE estimates (
+    opportunity_id INTEGER PRIMARY KEY REFERENCES opportunities(id) ON DELETE CASCADE,
+    input TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  `,
 ];
 
 /** Open the database file and bring its schema up to date. */

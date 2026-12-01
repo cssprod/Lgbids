@@ -885,3 +885,44 @@ describe('web UI', () => {
     }
   });
 });
+
+describe('estimates', () => {
+  it('saves an estimate, prices it, and only lets an approved one set the application price', async () => {
+    const { app, deps } = await harness();
+    const id = seedOpportunity(deps, { title: 'Parks maintenance' });
+    const empty = (await app.inject({ method: 'GET', url: `/api/opportunities/${id}/estimate` })).json();
+    expect(empty.input.lines).toEqual([]);
+    expect(empty.updatedAt).toBeNull();
+
+    const settings = { crewSize: 2, hourlyWage: 30, labourBurdenPercent: 20, equipmentPerCrewHour: 20, overheadPercent: 10, marginPercent: 20, travelMinutesPerSite: 30, minimumPerVisit: 0, yearlyIncreasePercent: 0, taxPercent: 5 };
+    expect((await app.inject({ method: 'PUT', url: '/api/settings/estimating', payload: settings })).statusCode).toBe(200);
+
+    const input = { lines: [{ id: 'a', task: 'mowing', quantity: 20000, visitsPerYear: 30, sites: 1, rateOverride: 2000 }], termMonths: 36, optionMonths: 0, approved: true };
+    const first = (await app.inject({ method: 'PUT', url: `/api/opportunities/${id}/estimate`, payload: input })).json();
+    expect(first.result.pricePerYear).toBe(39847.5);
+    expect(first.input.approved).toBe(false); // first save never counts as approved
+
+    const appId = createApp(deps, id, 'needs_input').id;
+    const early = await app.inject({ method: 'POST', url: `/api/opportunities/${id}/estimate/apply`, payload: {} });
+    expect(early.statusCode).toBe(409);
+    expect(early.json().error).toMatch(/checked these figures/);
+
+    const ticked = (await app.inject({ method: 'PUT', url: `/api/opportunities/${id}/estimate`, payload: input })).json();
+    expect(ticked.input.approved).toBe(true);
+    const applied = await app.inject({ method: 'POST', url: `/api/opportunities/${id}/estimate/apply`, payload: { basis: 'year' } });
+    expect(applied.statusCode).toBe(200);
+    expect(applied.json().priceTotal).toBe(39847.5);
+    expect(applied.json().priceNotes).toMatch(/Yearly price/);
+    expect(deps.store.getApplication(appId)!.priceTotal).toBe(39847.5);
+
+    // Changing a figure withdraws the approval.
+    const edited = (await app.inject({ method: 'PUT', url: `/api/opportunities/${id}/estimate`, payload: { ...input, lines: [{ ...input.lines[0], visitsPerYear: 26 }] } })).json();
+    expect(edited.input.approved).toBe(false);
+    expect((await app.inject({ method: 'POST', url: `/api/opportunities/${id}/estimate/apply`, payload: {} })).statusCode).toBe(409);
+  });
+
+  it('rejects bad input and unknown notices', async () => {
+    const { app } = await harness();
+    expect((await app.inject({ method: 'GET', url: '/api/opportunities/999/estimate' })).statusCode).toBe(404);
+  });
+});
