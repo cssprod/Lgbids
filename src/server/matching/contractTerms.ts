@@ -186,7 +186,10 @@ function readQuantities(text: string): ContractQuantity[] {
       const value = Math.round(n * factor * 100) / 100;
       const sentence = sentenceAt(text, m.index);
       const after = text.slice(m.index + m[0].length, m.index + m[0].length + 40).toLowerCase();
-      const what = /\b(?:of )?(turf|lawn|grass|sod|hedges?|beds?|shrubs?|planting|paving|sidewalks?|trails?|pathways?|boulevards?|fields?)\b/.exec(after)?.[1] ?? '';
+      const NOUN = /\b(turf|lawn|grass|sod|hedges?|beds?|shrubs?|planting|paving|sidewalks?|trails?|pathways?|boulevards?|fields?)\b/g;
+      // "12 ha of turf" names it after the number; "shrub beds 1,200 m2" names it before.
+      const before = text.slice(Math.max(0, m.index - 30), m.index).toLowerCase().split(/[.;]/).pop() ?? '';
+      const what = /\b(?:of )?(turf|lawn|grass|sod|hedges?|beds?|shrubs?|planting|paving|sidewalks?|trails?|pathways?|boulevards?|fields?)\b/.exec(after.split(/[.;]/)[0] ?? '')?.[1] ?? [...before.matchAll(NOUN)].pop()?.[1] ?? '';
       if (out.some((q) => q.value === value && q.unit === unit)) continue;
       out.push({ value, unit, what, source: collapse(sentence).slice(0, 220) });
       if (out.length >= 12) return out;
