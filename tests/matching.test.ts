@@ -27,6 +27,9 @@ describe('assessRelevance', () => {
     'Hedge Trimming and Shrub Bed Maintenance',
     'Garry Oak Meadow Restoration Planting',
     'Snow Removal and Ice Control Services',
+    'Golf Course Greenskeeping and Turf Care',
+    'Strata Grounds Maintenance Services',
+    'Grounds Maintenance Contract - Three Year Term',
   ];
   it.each(relevant)('treats "%s" as landscaping work', (title) => {
     const r = assessRelevance({ title });

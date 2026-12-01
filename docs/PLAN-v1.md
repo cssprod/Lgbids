@@ -52,6 +52,7 @@
 *Exit:* the friend uses it daily in prepare mode; restore drill passes; CI green.
 
 ## M1 — Understand recurring contracts (≈ 2 weeks, rules only)
+**Status 2026-12-01:** items 1, 3 and 4 done (`matching/contractTerms.ts`, wider vocabulary, Recurring chip/filter, Contract at a glance card, demo notice). Item 2 is a reason line only (no score change yet; add weights once real notices show what to prefer). Item 5 waits for real notices from the user.
 1. **`src/server/matching/contractTerms.ts`** (pure). From the notice and document text (`documentText` already comes through unpdf) extract:
    - term and option/renewal years ("3 years with two 1-year options"), start and end dates, season window ("April 1 to October 31");
    - visit frequency per service ("weekly", "bi-weekly", "26 cuts", "every 10 days in the growing season"), and snow response times;

@@ -25,7 +25,10 @@ Node >= 22.13, TypeScript (ESM, `.js` import suffixes), Fastify 5, built-in `nod
 
 - v1 plan (2026-11-18, user decisions): docs/PLAN-v1.md is the roadmap (recurring contracts, estimating, private work, after-bid). One company (the user's friend), Greater Victoria only. No AI add-on. No AWS/cloud hosting for now: runs on the friend's machine or any Docker host. Accounts with roles + TOTP added; `APP_PASSWORD` stays for single-user/demo. Fillable PDF/XLSX buyer price forms get filled for review. Private work (RFP inbox, quote page, proposal acceptance) added; public pages stay off until the app is reachable over HTTPS.
 
-## Done (254 tests passing; demo verified in a browser)
+- Private-use focus (2026-12-01, user decision): the app is for the user alone for now. The accounts/TOTP work (M0.1) stops after its groundwork (`auth/passwords.ts`, `auth/totp.ts`, `users` table + store methods; routes/UI not built, `APP_PASSWORD` is enough). Next: M1 finishing, then M3 estimating.
+- M1 done: `matching/contractTerms.ts` reads term, options, season, visit frequency, sites, quantities, price basis, evaluation weights, escalation, termination from notice text with the source words; stored in `analysis.contract`; `?recurring=1` filter; `.analyse` adds a "Recurring work" reason (no score change).
+
+## Done (274 tests passing; demo verified in a browser)
 - Everything in docs/PLAN.md phases 1–3. App builds, runs, and works end to end in demo mode.
 - UI design & usability pass (docs/PLAN.md, phases A–F): tokens, icons, nav badges, redesigned pages; verified in the browser (light/dark, 1280/390, keyboard, golden paths).
 - UI pass 2 (docs/PLAN.md, phases 1–6): first-run steps leading to the alert inbox, new-since-last-visit, filters, quick decisions with Undo toasts, per-bid calendar, application autosave/step bar/preview, Help + glossary + score reasons, theme choice, skeletons, lazy loading, compressed/cached assets. axe 0 violations; Lighthouse mobile 94–96 / 100 / 100.

@@ -34,6 +34,9 @@ add('grounds', 3, 'yard maintenance', 'yard (?:maintenance|care|work|clean ?ups?
 add('grounds', 3, 'boulevard maintenance', '(?:boulevards?|medians?|roundabouts?) (?:maintenance|mowing|landscap\\w*|planting|trees?)');
 add('grounds', 3, 'parks maintenance', 'parks? (?:maintenance|grounds|horticultur\\w*)');
 add('grounds', 3, 'cemetery grounds', 'cemeter(?:y|ies) (?:grounds|maintenance|landscap\\w*|mowing)');
+add('grounds', 3, 'greenskeeping', 'green ?keep(?:ing|ers?)|golf (?:course|club)s? (?:maintenance|grounds|turf|care)|(?:golf )?course maintenance|fairway|putting greens?');
+add('grounds', 3, 'strata grounds', '(?:strata|hoa|condominium|condo|townhouse|apartment|commercial|office|retail|school|campus) (?:grounds|landscap\\w*|lawn|garden)(?: (?:maintenance|care|services?|upkeep))?');
+add('grounds', 3, 'grounds contract', '(?:grounds|landscape|lawn|garden|horticultural|turf) (?:maintenance )?(?:contract|services? agreement|standing offer)');
 add('grounds', 2, 'leaf collection', 'leaf (?:collection|removal|pick ?up|clean ?up|blowing)|(?:fall|spring) clean ?ups?');
 add('grounds', 1, 'landscape', 'landscapes?');
 add('grounds', 1, 'grounds', 'grounds');
