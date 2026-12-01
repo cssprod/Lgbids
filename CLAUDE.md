@@ -3,7 +3,7 @@
 > Product name (2026-12-01): **Early Bids Get Work (EBGW)**. "Lgbids" remains the repo/working name until the rename task in docs/PLAN-PRODUCT.md.
 
 Standalone web app that finds, qualifies and applies to gardening/landscaping bids in Greater Victoria, BC.
-Start every session with the `lean-build` skill. Other project skills (`.claude/skills/`): `ui-design-system`, `ux-patterns`, `web-feature`, `ui-quality-pass`, `live-sources`, `release-readiness`.
+Start every session with the `lean-build` skill. Other project skills (`.claude/skills/`): `ui-design-system`, `ux-patterns`, `web-feature`, `ui-quality-pass`, `live-sources`, `release-readiness`, and for the EBGW product plan `desktop-shell` (Electron app, installers), `region-packs` (v1–v5 region/industry as data), `commercial-release` (licensing, signing, selling, legal).
 
 ## Stack & commands
 Node >= 22.13, TypeScript (ESM, `.js` import suffixes), Fastify 5, built-in `node:sqlite`, zod 4, cheerio, csv-parse, luxon, nodemailer, pdfkit, unpdf; web UI = React 19 + Vite (in `src/web`, not started). Tests: vitest.
