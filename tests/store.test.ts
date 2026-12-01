@@ -512,3 +512,17 @@ describe('file store and config', () => {
     expect(() => loadConfig({ PORT: 'eighty' })).toThrow();
   });
 });
+
+describe('linkDuplicate with a recurring reference number', () => {
+  it('does not merge a new tender into last year\'s notice that reused the reference', () => {
+    const old = store.upsertOpportunity('a', raw({ closing: { iso: '2025-07-09T21:00:00Z', precision: 'datetime' } }), false, now);
+    const again = store.upsertOpportunity(
+      'b',
+      raw({ externalId: 'x-2', url: 'https://other.example/x-2', closing: { iso: '2026-07-09T21:00:00Z', precision: 'datetime' } }),
+      false,
+      now,
+    );
+    expect(store.linkDuplicate(again.id)).toBeNull();
+    expect(store.getOpportunity(old.id)!.duplicateOf).toBeNull();
+  });
+});

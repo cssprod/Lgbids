@@ -838,9 +838,11 @@ export function createStore(db: Database): Store {
           { id, source: row.source_id, ref: row.ref_key, title: row.title_key },
         );
         const closeTogether = (a: string | null, b: string | null) => !a || !b || Math.abs(Date.parse(a) - Date.parse(b)) <= DUPLICATE_WINDOW_MS;
-        // A matching reference number is decisive; a matching title also needs the closings to agree.
+        // A matching reference number is decisive unless the closings are more than six months apart:
+        // some buyers reuse a reference for the yearly re-tender. A matching title also needs the closings to agree.
+        const closeWithinSeason = (a: string | null, b: string | null) => !a || !b || Math.abs(Date.parse(a) - Date.parse(b)) <= 180 * 24 * HOUR;
         const match =
-          candidates.find((c) => row.ref_key !== '' && c.ref_key === row.ref_key) ??
+          candidates.find((c) => row.ref_key !== '' && c.ref_key === row.ref_key && closeWithinSeason(c.closes_at, row.closes_at)) ??
           candidates.find((c) => row.title_key !== '' && c.title_key === row.title_key && closeTogether(c.closes_at, row.closes_at));
         if (!match) return null;
 

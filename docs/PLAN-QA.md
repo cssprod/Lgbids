@@ -118,4 +118,11 @@ Run `release-readiness`: security (auth default, CSRF/CSP, secrets never returne
 - CLAUDE.md "Done" and "Remaining work" updated; changes committed and pushed on `ccr-4278a4d3-xh1cgu`.
 
 ## Findings
-(filled in during Phase 1)
+### 1.2 Static health (2026-12-01)
+- Build OK (largest JS chunk 258 kB, 79 kB gzip); `npm audit --omit=dev`: 0 vulnerabilities; typecheck clean.
+- Only unused-variable hits: `$` in `sources/alerts/parse.ts:97` and `sources/extract.ts:29` (cosmetic).
+- Patch-level updates available (nodemailer 10.6.2, mailparser 3.15.1, imapflow 2.12.2, vite 8.4.0, vitest 5.1.2, smtp-server 3.21.8, fastify static/multipart). Major: unpdf 2.x, @fastify/static 11, pdfkit 0.21 — defer; test PDF reading first.
+
+### 1.3 Defects found by reading
+- **D1 (fixed, test added):** `linkDuplicate` treated a matching reference number as decisive with no date check, so a buyer reusing a reference for the yearly re-tender merged the new bid into last year's closed notice and hid it. Now a reference match also needs closings within 6 months (or unknown).
+- Reviewed and found sound: crash recovery of `sending` rows (run.ts:124), scheduler overlap/arming (scheduler.ts), cross-source-only dedupe.
