@@ -125,4 +125,12 @@ Run `release-readiness`: security (auth default, CSRF/CSP, secrets never returne
 
 ### 1.3 Defects found by reading
 - **D1 (fixed, test added):** `linkDuplicate` treated a matching reference number as decisive with no date check, so a buyer reusing a reference for the yearly re-tender merged the new bid into last year's closed notice and hid it. Now a reference match also needs closings within 6 months (or unknown).
+- **D2 (open → Phase 3.1):** scores saturate. In the demo data 12 suitable bids score 91–100 (seven of them 98–100) and every unsuitable bid is capped at exactly 39, so the number cannot rank the list or show "how good" a bid is. Fix with a calibrated golden set: spread the weights so the top is rare, keep reasons, and show a band (Strong / Good / Possible) beside the number.
+- **D3 (low, note only):** all-numeric dates such as `04/12/2026` return no date (safe, but the closing shows "not stated"). `12:00 midnight` is read as noon (earlier, so the cautious direction). Both are covered by the existing "check the notice" wording; add tests when 2.1 brings real samples.
+- Date parsing checked on 18 phrasings (PST/PDT words, ISO offsets, "local time", noon, 24 h, closing vs site-meeting vs addendum): correct, and an addendum "closing extended to…" beats "previously…".
 - Reviewed and found sound: crash recovery of `sending` rows (run.ts:124), scheduler overlap/arming (scheduler.ts), cross-source-only dedupe.
+
+### 1.1 Demo-mode browser pass (2026-12-01)
+- 9 routes x phone (390) / desktop (1280) x light / dark: **0 console errors or warnings, 0 failed requests, 0 horizontal overflow**; every route loads in under 1 s.
+- UX observations feeding Phase 4: (a) Today puts the automation explainer and six stat tiles above the setup list and the actual bids, so the "what do I do now" answer is below the fold (4.1); (b) the Opportunities phone card gives a long title three lines plus meta, so only ~2 bids fit per screen (tighten, 4.1/4.3); (c) 99/100 on every card says nothing (D2); (d) "Next check: this minute" reads oddly right after a run (copy, 4.7).
+- Still to do in Phase 1: 1.5 coverage inventory (needs the network/host decision), 1.4 vendor check (needs network).
