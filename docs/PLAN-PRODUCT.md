@@ -161,3 +161,9 @@ Rough total: 35–40 build days plus external lead time; **critical path = certi
 1. Phase 0 decisions (name, platform, price hypothesis, region scope).
 2. Spike (½–1 day): Electron + current server + `node:sqlite` + keychain on Linux CI, producing a runnable build; confirms the architecture before committing the rest.
 3. In parallel: landing page + waitlist (no product needed) to start measuring demand.
+
+## 13. Phase 1 spike result (2026-12-01)
+- Electron 45.5.0 bundles **Node 24.22.3 with `node:sqlite`** — the open question in 2.1 is closed, no native SQLite rebuild is needed.
+- `electron/main.mjs` starts the unchanged server (`dist/server`) inside Electron on a free `127.0.0.1` port with the data in the OS user-data folder, single-instance lock, external links opened in the normal browser. Smoke test under Xvfb: `/api/health` returns 200 (`EBGW_SMOKE=1 npx electron --no-sandbox .`).
+- Run it: `npm run desktop` (builds, then opens the window).
+- Still to do in Phase 1: per-launch API token (2.2), keychain secrets, tray + start-at-login, remove login/session/host options from the product build, installer (electron-builder) and CI.
