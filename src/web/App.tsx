@@ -19,6 +19,7 @@ const DocumentsPage = lazy(() => import('./pages/Documents.js').then((m) => ({ d
 const SourcesPage = lazy(() => import('./pages/Sources.js').then((m) => ({ default: m.SourcesPage })));
 const SettingsPage = lazy(() => import('./pages/Settings.js').then((m) => ({ default: m.SettingsPage })));
 const ActivityPage = lazy(() => import('./pages/Activity.js').then((m) => ({ default: m.ActivityPage })));
+const WizardPage = lazy(() => import('./pages/Wizard.js').then((m) => ({ default: m.WizardPage })));
 const HelpPage = lazy(() => import('./pages/Help.js').then((m) => ({ default: m.HelpPage })));
 
 /** Shows its content only if loading takes longer than a moment, so fast loads do not flash a spinner. */
@@ -35,6 +36,8 @@ export function App() {
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [timeZone, setTimeZone] = useState('America/Vancouver');
+  // null until the dashboard answers; false shows the first-run guide instead of the app.
+  const [wizardDone, setWizardDone] = useState<boolean | null>(null);
 
   const loadSession = useCallback(() => {
     setSessionError(null);
@@ -55,8 +58,9 @@ export function App() {
     api.get<DashboardResponse>('/api/dashboard').then(
       (d) => {
         if (d.timeZone) setTimeZone(d.timeZone);
+        setWizardDone(d.wizardDone);
       },
-      () => {},
+      () => setWizardDone(true),
     );
   }, [signedIn]);
 
@@ -80,13 +84,34 @@ export function App() {
     return (
       <main className="center-screen">
         <Delayed>
-          <Loading label="Opening Lgbids…" />
+          <Loading label="Opening Early Bids Get Work…" />
         </Delayed>
       </main>
     );
   }
   if (!signedIn) {
     return <LoginPage onSignedIn={setSession} />;
+  }
+
+  if (wizardDone === null) {
+    return (
+      <main className="center-screen">
+        <Delayed>
+          <Loading label="Opening Early Bids Get Work…" />
+        </Delayed>
+      </main>
+    );
+  }
+  if (!wizardDone) {
+    return (
+      <AppContext.Provider value={info}>
+        <ToastProvider>
+          <Suspense fallback={<Loading />}>
+            <WizardPage onDone={() => setWizardDone(true)} />
+          </Suspense>
+        </ToastProvider>
+      </AppContext.Provider>
+    );
   }
 
   return (

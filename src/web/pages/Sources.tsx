@@ -30,7 +30,7 @@ export function SourcesPage() {
         title="Sources"
         intro={
           <p>
-            The bid sites Lgbids reads. Each one is read a few times a day, slowly, and Lgbids follows each site’s robots.txt rules. Use “Test”
+            The bid sites Early Bids Get Work reads. Each one is read a few times a day, slowly, and Early Bids Get Work follows each site’s robots.txt rules. Use “Test”
             to check a source is still working.
           </p>
         }
@@ -40,7 +40,7 @@ export function SourcesPage() {
       {res.error ? <ErrorBox message={res.error} onRetry={res.reload} /> : null}
       {res.data && res.data.length === 0 ? (
         <Empty title="No sources are set up.">
-          <p>The built-in Greater Victoria bid sites are missing. Restart Lgbids to restore them.</p>
+          <p>The built-in Greater Victoria bid sites are missing. Restart Early Bids Get Work to restore them.</p>
         </Empty>
       ) : null}
       {res.data && res.data.length > 0 ? (
@@ -54,7 +54,7 @@ export function SourcesPage() {
             <details className="advanced blocked-sources">
               <summary>Sites that cannot be read automatically ({blocked.length})</summary>
               <p className="hint">
-                These sites ask automated tools not to read them, or put a browser check in front of their listings. Lgbids respects that.
+                These sites ask automated tools not to read them, or put a browser check in front of their listings. Early Bids Get Work respects that.
                 Their bids reach you through their own e-mail alerts instead; each note says how.
               </p>
               <ul className="source-list">
@@ -154,7 +154,7 @@ function SourceCard({ s, onChange, onDeleted }: { s: SourceRecord; onChange: (s:
         onClose={() => setConfirmDelete(false)}
         onConfirm={remove}
       >
-        <p>Lgbids stops reading this site. Opportunities already found from it are kept.</p>
+        <p>Early Bids Get Work stops reading this site. Opportunities already found from it are kept.</p>
       </ConfirmDialog>
     </li>
   );
@@ -245,7 +245,7 @@ function AlertImport({ source, onImported }: { source: SourceRecord; onImported:
       return n;
     });
     if (done) {
-      action.setMessage({ ok: true, text: `${plural(done, 'e-mail')} imported. Lgbids is reading ${done === 1 ? 'it' : 'them'} now; new bids appear under Opportunities.` });
+      action.setMessage({ ok: true, text: `${plural(done, 'e-mail')} imported. Early Bids Get Work is reading ${done === 1 ? 'it' : 'them'} now; new bids appear under Opportunities.` });
       if (!source.enabled) onImported({ ...source, enabled: true });
     }
   }

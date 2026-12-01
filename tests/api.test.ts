@@ -251,6 +251,16 @@ describe('local-only server', () => {
   });
 });
 
+describe('first-run guide flag', () => {
+  it('is open on a fresh install and stays finished once completed', async () => {
+    const { app } = await harness();
+    expect((await app.inject({ method: 'GET', url: '/api/dashboard' })).json().wizardDone).toBe(false);
+    const done = await app.inject({ method: 'POST', url: '/api/wizard/complete' });
+    expect(done.statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: '/api/dashboard' })).json().wizardDone).toBe(true);
+  });
+});
+
 describe('sign-in', () => {
   it('is open when no password is set', async () => {
     const { app } = await harness();

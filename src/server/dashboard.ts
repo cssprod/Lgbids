@@ -73,6 +73,8 @@ export function buildDashboard(deps: AppDeps, pipeline: Pipeline, scheduler: Sch
     attention,
     deadlines: upcoming.slice(0, LIST_MAX),
     setup,
+    // Sample/demo data never shows the first-run guide; a real install shows it until finished or skipped.
+    wizardDone: config.demo || store.getSetting('wizardDone') === true,
     sources,
     demo: config.demo,
     timeZone: config.timeZone,

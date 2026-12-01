@@ -102,7 +102,7 @@ function AutomationForm() {
         <h2 id="automation-title">Automation</h2>
       </div>
       <fieldset className="mode-cards">
-        <legend>What should Lgbids do on its own?</legend>
+        <legend>What should Early Bids Get Work do on its own?</legend>
         {AUTOMATION_MODES.filter((m) => m !== 'auto' || savedAuto).map((m) => (
           <label key={m} className={`mode-card ${v.mode === m ? 'selected' : ''} ${m === 'auto' ? 'mode-auto' : ''}`}>
             <input
@@ -183,7 +183,7 @@ function AutomationForm() {
 
       <details className="advanced">
         <summary>Advanced: bid types, keywords and how sites are read</summary>
-        <p className="hint">The defaults suit most landscaping businesses. Change these only if Lgbids keeps missing bids or picking up the wrong ones.</p>
+        <p className="hint">The defaults suit most landscaping businesses. Change these only if Early Bids Get Work keeps missing bids or picking up the wrong ones.</p>
       <TypeChecklist
         legend="Notice types worth pursuing"
         hint="Bids of other types are marked not suitable."
@@ -195,7 +195,7 @@ function AutomationForm() {
         <div className="grid-2">
           <TagEditor
             label="Always look at notices mentioning"
-            hint="Words that make a notice relevant even if Lgbids would not otherwise pick it up."
+            hint="Words that make a notice relevant even if Early Bids Get Work would not otherwise pick it up."
             values={v.includeKeywords}
             onChange={(k) => set('includeKeywords', k)}
           />
@@ -218,7 +218,7 @@ function AutomationForm() {
         />
         <Check
           label="Respect each site’s robots.txt"
-          hint="Recommended. Turning this off may get Lgbids blocked."
+          hint="Recommended. Turning this off may get Early Bids Get Work blocked."
           checked={v.respectRobots}
           onChange={(b) => set('respectRobots', b)}
         />
@@ -247,7 +247,7 @@ function AutomationForm() {
 
 type EmailDraft = Omit<EmailSettings, 'verifiedAt'>;
 
-function EmailForm() {
+export function EmailForm() {
   const fmt = useFormat();
   const res = useResource<EmailSettingsView>('/api/settings/email');
   const [v, setV] = useState<EmailDraft | null>(null);
@@ -299,7 +299,7 @@ function EmailForm() {
         <h2 id="email-title">Outgoing e-mail</h2>
       </div>
       <p className="muted">
-        Lgbids sends e-mail submissions and notifications through your own mail account. Your e-mail provider lists these settings under “SMTP”
+        Early Bids Get Work sends e-mail submissions and notifications through your own mail account. Your e-mail provider lists these settings under “SMTP”
         or “outgoing mail”.
       </p>
       {view.verifiedAt ? (
@@ -373,7 +373,7 @@ function EmailForm() {
 
 type InboxDraft = Omit<AlertInboxView, 'hasPassword' | 'verifiedAt'> & { pass: string };
 
-function AlertInboxForm() {
+export function AlertInboxForm() {
   const fmt = useFormat();
   const res = useResource<AlertInboxView>('/api/settings/alert-inbox');
   const [v, setV] = useState<InboxDraft | null>(null);
@@ -417,14 +417,14 @@ function AlertInboxForm() {
         <h2 id="alerts-title">Bid alert inbox</h2>
       </div>
       <p className="muted">
-        BC Bid and Bonfire do not allow automated reading of their sites, but they e-mail you about new opportunities. Lgbids reads those alert
+        BC Bid and Bonfire do not allow automated reading of their sites, but they e-mail you about new opportunities. Early Bids Get Work reads those alert
         e-mails from your Gmail, <strong>read-only</strong>: it only opens messages from BC Bid and Bonfire, and never marks, moves or deletes mail.
       </p>
       {view.verifiedAt ? (
         <Callout tone="good" title={`Connected on ${fmt.dateTime(view.verifiedAt)}.`} />
       ) : configured ? (
         <Callout tone="warn" title="Not tested yet.">
-          <p>Press “Test connection” to check Lgbids can open the folder.</p>
+          <p>Press “Test connection” to check Early Bids Get Work can open the folder.</p>
         </Callout>
       ) : null}
       <details className="advanced" open={!configured}>
@@ -559,7 +559,7 @@ function RegionForm() {
         <h2 id="area-title">Service area</h2>
       </div>
       <p className="muted">
-        Lgbids uses these names to decide whether a bid is in the area you work in. It comes set up for Greater Victoria (
+        Early Bids Get Work uses these names to decide whether a bid is in the area you work in. It comes set up for Greater Victoria (
         {v.places.length} places, {v.organizations.length} local buyers); most businesses never need to change it.
       </p>
       <details className="advanced" open={dirty}>

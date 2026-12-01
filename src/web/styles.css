@@ -1,4 +1,4 @@
-/* Lgbids — one hand-written stylesheet. Calm, practical, readable at a glance. */
+/* Early Bids Get Work — one hand-written stylesheet. Calm, practical, readable at a glance. */
 
 :root {
   color-scheme: light;
@@ -2653,4 +2653,44 @@ form.login-card .btn-block {
 }
 .prototype-tasks li + li {
   margin-top: 0.5rem;
+}
+
+/* ---------- First-run guide ---------- */
+
+.wizard {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+  display: grid;
+  gap: 1rem;
+}
+.wizard-head {
+  display: grid;
+  gap: 0.5rem;
+}
+.wizard-brand {
+  margin: 0;
+  font-weight: 700;
+  color: var(--brand);
+  letter-spacing: 0.01em;
+}
+.wizard-body {
+  display: grid;
+  gap: 1rem;
+}
+.wizard-list {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+}
+.wizard-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.check-grid {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
 }

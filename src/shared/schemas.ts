@@ -611,5 +611,7 @@ export interface Dashboard {
   attention: Application[];
   deadlines: Opportunity[];
   setup: SetupItem[];
+  /** True once the first-run guide has been finished or skipped. */
+  wizardDone: boolean;
   sources: SourceRecord[];
 }

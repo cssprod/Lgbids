@@ -131,7 +131,7 @@ export function useAction() {
 
 export function useDocumentTitle(title: string): void {
   useEffect(() => {
-    document.title = title ? `${title} · Lgbids` : 'Lgbids';
+    document.title = title ? `${title} · Early Bids Get Work` : 'Early Bids Get Work';
   }, [title]);
 }
 
@@ -166,7 +166,7 @@ const LAST_VISIT_KEY = 'lgbids.lastVisit';
 let previousVisit: string | null | undefined;
 
 /**
- * When this browser last opened Lgbids before the current session (ISO), or
+ * When this browser last opened Early Bids Get Work before the current session (ISO), or
  * null on a first visit. Worked out once per page load, then the stored time
  * moves to now, so "new" stays the same while the user clicks around. Browser
  * storage can be missing or blocked; then nothing is marked new.

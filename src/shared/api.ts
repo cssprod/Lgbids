@@ -58,6 +58,7 @@ import type { AlertInboxSettings, Application, Dashboard, EmailSettings, Opportu
  * DELETE /api/documents/:id                   -> {ok: true}
  * GET    /api/documents/:id/download          -> the file
  *
+ * POST   /api/wizard/complete                 -> ActionResult   (first-run guide finished or skipped)
  * GET    /api/runs                            -> RunRecord[]
  * POST   /api/runs                            -> RunState       (starts a run; 409 if one is running)
  * GET    /api/runs/current                    -> RunState

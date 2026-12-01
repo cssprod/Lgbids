@@ -21,7 +21,7 @@ const VIEWS: { key: OpportunityViewName; label: string }[] = [
 ];
 
 const EMPTY_TEXT: Record<OpportunityViewName, string> = {
-  suitable: 'No suitable open bids right now. Lgbids keeps looking; press “Run now” on the Today screen to check straight away.',
+  suitable: 'No suitable open bids right now. Early Bids Get Work keeps looking; press “Run now” on the Today screen to check straight away.',
   review: 'Nothing needs a review. Bids that might fit but need your judgement show here.',
   unsuitable: 'No bids have been ruled out yet.',
   closed: 'No closed bids yet. Bids move here once their closing time has passed.',

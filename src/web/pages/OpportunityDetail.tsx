@@ -81,7 +81,7 @@ export function OpportunityDetailPage() {
       {o.duplicateOf ? (
         <Callout tone="info" title="This notice is also listed elsewhere.">
           <p>
-            Lgbids treats it as a copy of <Link to={`/opportunities/${o.duplicateOf}`}>another listing</Link> so you only work on it once.
+            Early Bids Get Work treats it as a copy of <Link to={`/opportunities/${o.duplicateOf}`}>another listing</Link> so you only work on it once.
           </p>
         </Callout>
       ) : null}
@@ -133,7 +133,7 @@ export function OpportunityDetailPage() {
           <Section title="Requirements">
             {a && a.requirements.length > 0 ? (
               <>
-                <p className="muted small">Compared with your company profile. “Check” means Lgbids could not tell; read the documents.</p>
+                <p className="muted small">Compared with your company profile. “Check” means Early Bids Get Work could not tell; read the documents.</p>
                 <ul className="reqs">
                   {a.requirements.map((r) => (
                     <RequirementRow key={r.key} r={r} />

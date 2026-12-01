@@ -40,7 +40,7 @@ const LOCKED: ApplicationStatus[] = ['sending', 'submitted', 'won', 'lost', 'wit
 const OUTCOME: ApplicationStatus[] = ['submitted', 'won', 'lost'];
 
 const CHANNEL_OPTIONS: { value: ApplicationChannel; label: string; hint: string }[] = [
-  { value: 'email', label: 'By e-mail', hint: 'Lgbids sends the letter and attachments to the buyer.' },
+  { value: 'email', label: 'By e-mail', hint: 'Early Bids Get Work sends the letter and attachments to the buyer.' },
   { value: 'portal', label: 'On the buyer’s portal', hint: 'You download the package and upload it yourself.' },
   { value: 'manual', label: 'By hand or courier', hint: 'You print and deliver the package yourself.' },
 ];
@@ -222,9 +222,9 @@ export function ApplicationDetailPage() {
       ) : null}
 
       {a.status === 'sending' ? (
-        <Callout tone="warn" title="This submission was being sent when Lgbids last stopped.">
+        <Callout tone="warn" title="This submission was being sent when Early Bids Get Work last stopped.">
           <p>
-            Lgbids will not send it again by itself, so the buyer does not get it twice. Check your sent mail. If it went out, mark it as
+            Early Bids Get Work will not send it again by itself, so the buyer does not get it twice. Check your sent mail. If it went out, mark it as
             submitted; if not, send it again.
           </p>
         </Callout>
@@ -374,7 +374,7 @@ export function ApplicationDetailPage() {
                 <li>
                   <div>
                     <p className="step-title">Mark it as submitted here</p>
-                    <p className="small muted">So Lgbids stops reminding you and you can record the result later.</p>
+                    <p className="small muted">So Early Bids Get Work stops reminding you and you can record the result later.</p>
                   </div>
                   <button type="button" className="btn btn-secondary" onClick={() => setMarkOpen(true)}>
                     <Icon name="check" size={16} /> Mark as submitted

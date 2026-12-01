@@ -1,5 +1,5 @@
 /**
- * Thin fetch wrapper for the Lgbids HTTP API (see src/shared/api.ts).
+ * Thin fetch wrapper for the Early Bids Get Work HTTP API (see src/shared/api.ts).
  * Errors from the server arrive as `{ error: "sentence" }` and are thrown as
  * ApiError with that sentence, so screens can show it as is.
  */
@@ -73,7 +73,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     try {
       res = await fetch(path, init);
     } catch {
-      throw new ApiError('Could not reach the Lgbids server. Check that it is running, then try again.', 0);
+      throw new ApiError('Could not reach the Early Bids Get Work server. Check that it is running, then try again.', 0);
     }
     status = res.status;
     data = parseBody(await res.text());

@@ -135,7 +135,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="brand-row">
           <NavLink to="/" className="brand" end>
             <Logo />
-            <span>Lgbids</span>
+            <span>Early Bids Get Work</span>
             {demo ? <span className="demo-tag">{PrototypeBar ? 'Beta' : 'Demo'}</span> : null}
           </NavLink>
           <button

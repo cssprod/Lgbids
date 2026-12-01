@@ -5,10 +5,10 @@ import { PageHeader, Section } from '../components/ui.js';
 
 const TOPICS = [
   { id: 'start', title: 'Getting started' },
-  { id: 'alerts', title: 'How bids reach Lgbids' },
+  { id: 'alerts', title: 'How bids reach Early Bids Get Work' },
   { id: 'scores', title: 'What “Suitable” means' },
   { id: 'submitting', title: 'Preparing and submitting' },
-  { id: 'never', title: 'What Lgbids never does' },
+  { id: 'never', title: 'What Early Bids Get Work never does' },
   { id: 'words', title: 'Bid words explained' },
 ];
 
@@ -16,7 +16,7 @@ export function HelpPage() {
   useDocumentTitle('Help');
   return (
     <>
-      <PageHeader title="Help" intro={<p>How Lgbids finds bids, scores them and helps you submit them.</p>} />
+      <PageHeader title="Help" intro={<p>How Early Bids Get Work finds bids, scores them and helps you submit them.</p>} />
       <nav aria-label="Help topics" className="section-links">
         {TOPICS.map((t) => (
           <a key={t.id} href={`#${t.id}`}>
@@ -39,17 +39,17 @@ export function HelpPage() {
             applications.
           </li>
           <li>
-            Set up <Link to="/settings#email">outgoing e-mail</Link> if you want Lgbids to send e-mail submissions from your own address.
+            Set up <Link to="/settings#email">outgoing e-mail</Link> if you want Early Bids Get Work to send e-mail submissions from your own address.
           </li>
-          <li>Press “Run now” on the Today screen. After that, Lgbids checks on its own every few hours.</li>
+          <li>Press “Run now” on the Today screen. After that, Early Bids Get Work checks on its own every few hours.</li>
         </ol>
       </Section>
 
-      <Section title="How bids reach Lgbids" id="alerts" className="help">
+      <Section title="How bids reach Early Bids Get Work" id="alerts" className="help">
         <p>
           Most Greater Victoria landscaping work is posted on <strong>BC Bid</strong> and on each buyer’s <strong>Bonfire</strong> portal. Those
-          sites ask automated tools not to read them, and Lgbids respects that. Instead it reads the alert e-mails they send you: turn on BC Bid
-          notifications for your landscaping commodities, follow each buyer on Bonfire, and connect the Gmail they arrive in. Lgbids opens that
+          sites ask automated tools not to read them, and Early Bids Get Work respects that. Instead it reads the alert e-mails they send you: turn on BC Bid
+          notifications for your landscaping commodities, follow each buyer on Bonfire, and connect the Gmail they arrive in. Early Bids Get Work opens that
           mailbox read-only and only looks at messages from BC Bid and Bonfire.
         </p>
         <p>
@@ -66,7 +66,7 @@ export function HelpPage() {
           <li>the bid type is one you pursue, and there is enough time left to prepare it.</li>
         </ul>
         <p>
-          Bids scoring at or above your threshold (60 unless you change it in Settings) are <strong>Suitable</strong>, and Lgbids drafts an
+          Bids scoring at or above your threshold (60 unless you change it in Settings) are <strong>Suitable</strong>, and Early Bids Get Work drafts an
           application for them. Bids just below go to <strong>Review</strong> for your judgement. Tap a score in the list to see the main
           reasons behind it.
         </p>
@@ -79,7 +79,7 @@ export function HelpPage() {
         </p>
         <ul>
           <li>
-            <strong>E-mail bids</strong>: press “Send submission”. Lgbids shows exactly what goes to whom before anything is sent.
+            <strong>E-mail bids</strong>: press “Send submission”. Early Bids Get Work shows exactly what goes to whom before anything is sent.
           </li>
           <li>
             <strong>Portal bids</strong> (BC Bid, Bonfire): download the package, upload it on the portal yourself, then mark it as submitted.
@@ -88,7 +88,7 @@ export function HelpPage() {
         </ul>
       </Section>
 
-      <Section title="What Lgbids never does" id="never" className="help">
+      <Section title="What Early Bids Get Work never does" id="never" className="help">
         <ul>
           <li>It never sends a bid without your approval.</li>
           <li>It never logs in to BC Bid, Bonfire or any other portal, and never creates accounts.</li>

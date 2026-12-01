@@ -35,7 +35,7 @@ export function ApplicationsPage() {
       {res.data && res.data.length === 0 ? (
         <Empty title="No applications yet." action={<Link to="/opportunities" className="btn btn-primary">See suitable opportunities</Link>}>
           <p>
-            Lgbids drafts an application for each suitable bid it finds (in “prepare” mode), or when you press “Pursue” on an opportunity.
+            Early Bids Get Work drafts an application for each suitable bid it finds (in “prepare” mode), or when you press “Pursue” on an opportunity.
           </p>
         </Empty>
       ) : null}

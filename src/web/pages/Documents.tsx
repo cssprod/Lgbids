@@ -137,7 +137,7 @@ export function DocumentsPage() {
                 ))}
               </select>
             </Field>
-            <Field label="Expiry date" hint="Lgbids warns you 30 days before it expires." optional>
+            <Field label="Expiry date" hint="Early Bids Get Work warns you 30 days before it expires." optional>
               <input type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} />
             </Field>
           </div>

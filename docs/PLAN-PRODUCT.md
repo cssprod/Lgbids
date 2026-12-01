@@ -176,3 +176,10 @@ Rough total: 35–40 build days plus external lead time; **critical path = certi
 - `docs/PUBLISHING.md`: the five-step release routine.
 - Security: loopback-only server now also refuses any Host name other than this computer (DNS-rebinding guard, tested).
 - Not yet done: per-launch API token, keychain for passwords, one first-run wizard (today's first-run steps on Today remain), licence/trial, signing, auto-update, Sample-data mode replacing demo flags, region packs.
+
+## 15. First-run wizard (done 2026-12-01)
+- `src/web/pages/Wizard.tsx`: six steps — Welcome, Your business, What you do, Bid alerts, Sending e-mail, First search. Business and services are saved as the user leaves each step; alert inbox and e-mail reuse the Settings forms (test buttons included) and are skippable; "Skip the guide" is on the first screen. Opens on its own until finished or skipped (`wizardDone` on the dashboard, `POST /api/wizard/complete`, stored server-side; never shown in demo/prototype).
+- Electron now prefers a fixed port (47831) so the window's saved preferences and wizard step survive restarts.
+- Product name applied to all user-visible web strings (installed-app name, title, manifest: EBGW). Server-side strings (mail subjects, user agent, calendar, PDFs) still say Lgbids — rename task open.
+- Verified in a real browser on a fresh data folder at 1280 and 390 px: full path to Today, continue disabled until required fields are filled, reload stays in the app, no console errors. 257 tests pass.
+- Not yet: step-by-step screenshots inside the alert step, provider presets for SMTP, resume banner on Today if alerts were skipped (the existing "Finish setting up" list covers it).

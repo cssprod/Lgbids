@@ -59,8 +59,13 @@ async function start() {
     PORT: '3000',
     APP_PASSWORD: '',
   });
-  // Port 0 asks the system for any free port, so nothing clashes with other programs.
-  server = await startServer({ ...base, port: 0 });
+  // The same port every time keeps the window's saved preferences (theme, wizard step) between
+  // launches; if another program holds it, port 0 asks the system for any free one.
+  try {
+    server = await startServer({ ...base, port: 47831 });
+  } catch {
+    server = await startServer({ ...base, port: 0 });
+  }
   if (process.env.EBGW_SMOKE) {
     const res = await fetch(`${server.url}/api/health`);
     const page = await fetch(server.url);

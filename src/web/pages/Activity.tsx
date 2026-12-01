@@ -96,7 +96,7 @@ export function ActivityPage() {
 
   return (
     <>
-      <PageHeader title="Activity" intro={<p>Every check of the bid sites, and what Lgbids did.</p>} />
+      <PageHeader title="Activity" intro={<p>Every check of the bid sites, and what Early Bids Get Work did.</p>} />
       <div className="two-col activity">
         <Section title="Checks">
           {runs.loading && !runs.data ? <Loading /> : null}

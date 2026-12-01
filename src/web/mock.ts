@@ -166,7 +166,7 @@ let opportunities: Opportunity[] = [
         { tone: 'good', text: 'Asks for grounds maintenance, mowing and shrub bed care, which you offer.' },
         { tone: 'good', text: 'Work is in Saanich, inside your service area.' },
         { tone: 'warn', text: 'Crews need traffic control certification; your profile does not say.' },
-        { tone: 'good', text: 'Submitted by e-mail, so Lgbids can send it for you.' },
+        { tone: 'good', text: 'Submitted by e-mail, so Early Bids Get Work can send it for you.' },
       ],
       requirements: [
         { key: 'insurance', label: 'General liability insurance', detail: '$5,000,000', met: true },
@@ -432,9 +432,9 @@ function source(p: Partial<SourceRecord> & Pick<SourceRecord, 'id' | 'name' | 'k
 }
 
 const BONFIRE_OFF =
-  'Turned off: Bonfire portals ask automated tools not to read them (their robots.txt disallows everything), so Lgbids leaves them alone. To hear about new bids, register a free vendor account on the portal and follow this buyer; Bonfire then e-mails you new opportunities.';
+  'Turned off: Bonfire portals ask automated tools not to read them (their robots.txt disallows everything), so Early Bids Get Work leaves them alone. To hear about new bids, register a free vendor account on the portal and follow this buyer; Bonfire then e-mails you new opportunities.';
 const CANADABUYS_OFF =
-  'Turned off: canadabuys.canada.ca asks automated tools other than search engines not to read it (robots.txt), so Lgbids leaves it alone.';
+  'Turned off: canadabuys.canada.ca asks automated tools other than search engines not to read it (robots.txt), so Early Bids Get Work leaves it alone.';
 const off = { enabled: false, lastStatus: 'never' as const, lastRunAt: null, lastOkAt: null, lastItemCount: null };
 
 // Mirrors DEFAULT_SOURCES in src/server/sources/registry.ts (beta set-up after the live check).
@@ -443,7 +443,7 @@ let sources: SourceRecord[] = [
     id: 'email-alerts',
     name: 'Bid alert e-mails (BC Bid and Bonfire)',
     kind: 'email_alerts',
-    notes: 'BC Bid and Bonfire e-mail you about new opportunities; Lgbids reads those alert e-mails from your inbox (read-only) or from .eml files you import here, and never opens the sites themselves. Set up the inbox under Settings → Bid alert inbox.',
+    notes: 'BC Bid and Bonfire e-mail you about new opportunities; Early Bids Get Work reads those alert e-mails from your inbox (read-only) or from .eml files you import here, and never opens the sites themselves. Set up the inbox under Settings → Bid alert inbox.',
     lastItemCount: 9,
     lastMessage: '9 alert e-mails read; 4 notices look relevant.',
   }),
@@ -583,6 +583,7 @@ function dashboard(): DashboardResponse {
   const open = opportunities.filter((o) => viewOf(o).includes('suitable'));
   return {
     demo: true,
+    wizardDone: true,
     timeZone: 'America/Vancouver',
     mode: automation.mode,
     running: running !== null,
@@ -622,10 +623,10 @@ function sampleTest(input: { name: string; kind?: SourceRecord['kind']; config: 
     requests: [robots, request],
   });
   if (input.kind === 'bonfire' || input.kind === 'canadabuys_csv' || input.kind === 'canadabuys_search') {
-    return { ...failed('blocked', 'The site’s robots.txt asks automated tools not to read it, so Lgbids did not open the listing.', robots), requests: [robots] };
+    return { ...failed('blocked', 'The site’s robots.txt asks automated tools not to read it, so Early Bids Get Work did not open the listing.', robots), requests: [robots] };
   }
   if (input.name.startsWith('CivicInfo')) {
-    return failed('blocked', 'The site answered with a browser check (403). Lgbids cannot read it automatically.', { url, status: 403, bytes: 5120, ms: 1610, error: 'Browser check page' });
+    return failed('blocked', 'The site answered with a browser check (403). Early Bids Get Work cannot read it automatically.', { url, status: 403, bytes: 5120, ms: 1610, error: 'Browser check page' });
   }
   if (input.name.startsWith('Capital Regional')) {
     return failed('error', 'The page answered “not found” (404). The site has probably moved.', { url, status: 404, bytes: 1024, ms: 410, error: 'Not found' });
@@ -686,6 +687,7 @@ async function route(method: string, fullPath: string, rawBody: unknown): Promis
   if (authRequired && !authenticated) return fail(401, 'Please sign in.');
 
   if (path === '/api/dashboard') return ok(dashboard());
+  if (path === '/api/wizard/complete' && method === 'POST') return ok({ ok: true, message: 'Set-up guide finished.' });
 
   // Opportunities
   if (path === '/api/opportunities' && method === 'GET') {
@@ -938,7 +940,7 @@ const upcoming: Opportunity[] = [
       reasons: [
         { tone: 'good', text: 'Invasive plant removal and planting, which you offer.' },
         { tone: 'good', text: 'Work is in Saanich, inside your service area.' },
-        { tone: 'good', text: 'Submitted by e-mail, so Lgbids can send it for you.' },
+        { tone: 'good', text: 'Submitted by e-mail, so Early Bids Get Work can send it for you.' },
       ],
       requirements: [{ key: 'pricing', label: 'Price form', detail: 'Lump sum', met: null }],
     }),
@@ -1069,7 +1071,7 @@ function icsStamp(date: Date): string {
 }
 
 function calendar(items: Opportunity[]): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lgbids//Bid closing dates//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Bid closing dates'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Early Bids Get Work//Bid closing dates//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Bid closing dates'];
   for (const o of items) {
     if (!o.closesAt) continue;
     const closes = new Date(o.closesAt);
@@ -1127,7 +1129,7 @@ async function packagePdf(a: Application): Promise<Blob> {
     for (const f of a.files) blocks.push({ kind: 'text', text: `• ${f.name}` });
   }
   blocks.push({ kind: 'small', text: 'Prototype: this package was built from invented sample data in your browser.' });
-  return buildPdf(blocks, `${p.tradeName || p.legalName || 'Lgbids'} · ${o?.referenceNumber || o?.title || ''}`);
+  return buildPdf(blocks, `${p.tradeName || p.legalName || 'Early Bids Get Work'} · ${o?.referenceNumber || o?.title || ''}`);
 }
 
 async function placeholder(name: string): Promise<Blob> {
@@ -1137,7 +1139,7 @@ async function placeholder(name: string): Promise<Blob> {
       { kind: 'title', text: name },
       { kind: 'text', text: 'This is a stand-in for a sample document. In the real app you get back exactly the file you uploaded. Files you upload in this prototype can be downloaded until you close or reload the tab.' },
     ],
-    'Lgbids prototype',
+    'Early Bids Get Work prototype',
   );
 }
 

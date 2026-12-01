@@ -100,7 +100,7 @@ export function ProfilePage() {
         title="Company profile"
         intro={
           <p>
-            <strong>Submissions only state what you enter here.</strong> Lgbids never makes up facts about your company, so the more you fill in,
+            <strong>Submissions only state what you enter here.</strong> Early Bids Get Work never makes up facts about your company, so the more you fill in,
             the more complete your bids are.
           </p>
         }
@@ -178,7 +178,7 @@ export function ProfilePage() {
         ) : null}
       </Fieldset>
 
-      <Fieldset title="Services offered" intro="Lgbids scores bids higher when they ask for work you offer.">
+      <Fieldset title="Services offered" intro="Early Bids Get Work scores bids higher when they ask for work you offer.">
         <div className="check-grid">
           {SERVICE_KEYS.map((k) => (
             <Check key={k} label={SERVICE_LABELS[k]} checked={p.services[k]} onChange={(v) => set('services', { ...p.services, [k]: v })} />

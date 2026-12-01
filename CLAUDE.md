@@ -27,7 +27,8 @@ Node >= 22.13, TypeScript (ESM, `.js` import suffixes), Fastify 5, built-in `nod
 
 - Product decisions (2026-12-01, user): sold as a downloadable desktop app, no user accounts/database/backend. Pricing model approved: one-time purchase incl. 12 months of updates, optional yearly renewal. Platform: Windows first, Mac second, one Electron codebase. Release ladder: v1 Greater Victoria only, personal beta by the owner alone; v2 all Vancouver Island; v3 all BC; v4 all Canada; v5 other industries (clone for other trades that win work by online bidding). Region/industry must therefore be data (packs), not code.
 
-## Done (256 tests passing; demo verified in a browser)
+## Done (257 tests passing; demo verified in a browser)
+- First-run wizard (2026-12-01, src/web/pages/Wizard.tsx, `wizardDone` flag). Web UI strings say Early Bids Get Work; server strings still say Lgbids.
 - Desktop packaging (2026-12-01): electron/main.mjs, electron-builder.yml, CI + release workflows, docs/PUBLISHING.md; packaged Linux build smoke-tested. Release = push a `v*` tag.
 - Everything in docs/PLAN.md phases 1–3. App builds, runs, and works end to end in demo mode.
 - UI design & usability pass (docs/PLAN.md, phases A–F): tokens, icons, nav badges, redesigned pages; verified in the browser (light/dark, 1280/390, keyboard, golden paths).

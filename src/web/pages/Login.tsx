@@ -29,10 +29,10 @@ export function LoginPage({ onSignedIn }: { onSignedIn: (s: SessionInfo) => void
       <form className="card login-card" onSubmit={submit} aria-labelledby="login-title">
         <div className="login-brand">
           <Logo />
-          <span>Lgbids</span>
+          <span>Early Bids Get Work</span>
         </div>
         <h1 id="login-title">Sign in</h1>
-        <p className="muted">Enter the password set for this Lgbids installation.</p>
+        <p className="muted">Enter the password set for this Early Bids Get Work installation.</p>
         <Field label="Password">
           <input
             type="password"

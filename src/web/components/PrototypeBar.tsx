@@ -74,7 +74,7 @@ export function PrototypeBar() {
           </>
         }
       >
-        <p className="muted">Lgbids finds landscaping bids in Greater Victoria, scores them and prepares your submission. A few tasks to walk through:</p>
+        <p className="muted">Early Bids Get Work finds landscaping bids in Greater Victoria, scores them and prepares your submission. A few tasks to walk through:</p>
         <ol className="prototype-tasks">
           {TASKS.map((t) => (
             <li key={t.title}>

@@ -10,6 +10,12 @@ export function registerRuns(app: FastifyInstance, ctx: RouteContext): void {
 
   app.get('/api/dashboard', async () => buildDashboard(ctx.deps, pipeline, scheduler));
 
+  // The first-run guide was finished or skipped; it never opens again on its own.
+  app.post('/api/wizard/complete', async () => {
+    store.setSetting('wizardDone', true, now());
+    return { ok: true, message: 'Set-up guide finished.' };
+  });
+
   app.get('/api/runs', async (req) => store.listRuns(intQuery(query(req).limit, 20, 1, 200)));
 
   app.post('/api/runs', async (req, reply): Promise<RunState> => {

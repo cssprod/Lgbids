@@ -13,11 +13,11 @@ import { Icon } from '../components/Icon.js';
 const MODE_TEXT: Record<AutomationMode, { title: string; detail: string }> = {
   off: {
     title: 'Automation is off',
-    detail: 'Lgbids only looks for new bids when you press “Run now”.',
+    detail: 'Early Bids Get Work only looks for new bids when you press “Run now”.',
   },
   discover: {
     title: 'Finding and scoring bids',
-    detail: 'Lgbids checks the bid sites on a schedule and scores what it finds. It does not draft applications.',
+    detail: 'Early Bids Get Work checks the bid sites on a schedule and scores what it finds. It does not draft applications.',
   },
   prepare: {
     title: 'Finding bids and drafting applications for your approval',
@@ -119,7 +119,7 @@ export function DashboardPage({ onTimeZone }: { onTimeZone: (tz: string) => void
         title="Today"
         intro={
           fresh
-            ? 'Welcome to Lgbids. Three steps below get your first bids in.'
+            ? 'Welcome to Early Bids Get Work. Three steps below get your first bids in.'
             : needYou > 0
             ? `${plural(needYou, 'application')} ${needYou === 1 ? 'needs' : 'need'} you. ${plural(d.counts.openSuitable, 'suitable bid')} open.`
             : `Nothing is waiting for you. ${plural(d.counts.openSuitable, 'suitable bid')} open.`
@@ -169,7 +169,7 @@ export function DashboardPage({ onTimeZone }: { onTimeZone: (tz: string) => void
                   </span>
                   <br />
                   <Link to="/activity" className="small">
-                    See every check and what Lgbids did
+                    See every check and what Early Bids Get Work did
                   </Link>
                 </>
               ) : (
@@ -213,7 +213,7 @@ export function DashboardPage({ onTimeZone }: { onTimeZone: (tz: string) => void
             <li className={isDone('alerts') ? 'done' : ''}>
               <div>
                 <p className="step-title">Connect your bid alert inbox</p>
-                <p className="small muted">BC Bid and Bonfire e-mail you new opportunities. Lgbids reads those e-mails from your Gmail, read-only.</p>
+                <p className="small muted">BC Bid and Bonfire e-mail you new opportunities. Early Bids Get Work reads those e-mails from your Gmail, read-only.</p>
               </div>
               <Link to="/settings#alerts" className={`btn ${!isDone('profile') || isDone('alerts') ? 'btn-secondary' : 'btn-primary'}`}>
                 {isDone('alerts') ? 'Connected' : 'Connect inbox'}
@@ -222,7 +222,7 @@ export function DashboardPage({ onTimeZone }: { onTimeZone: (tz: string) => void
             <li>
               <div>
                 <p className="step-title">Run the first check</p>
-                <p className="small muted">Lgbids reads your alerts and bid sites, scores each bid and drafts applications for your approval.</p>
+                <p className="small muted">Early Bids Get Work reads your alerts and bid sites, scores each bid and drafts applications for your approval.</p>
               </div>
               <button type="button" className={`btn ${isDone('profile') && isDone('alerts') ? 'btn-primary' : 'btn-secondary'}`} onClick={runNow} disabled={running || run.busy}>
                 <Icon name="play" size={16} /> Run first check
@@ -257,7 +257,7 @@ export function DashboardPage({ onTimeZone }: { onTimeZone: (tz: string) => void
           >
             <span style={{ width: `${(setupDone / Math.max(1, d.setup.length)) * 100}%` }} />
           </div>
-          <p className="muted">These steps make your submissions complete and let Lgbids send e-mail for you.</p>
+          <p className="muted">These steps make your submissions complete and let Early Bids Get Work send e-mail for you.</p>
           <ul className="setup-list">
             {d.setup.map((s) => (
               <li key={s.key} className={s.done ? 'done' : ''}>
@@ -279,7 +279,7 @@ export function DashboardPage({ onTimeZone }: { onTimeZone: (tz: string) => void
         >
           {d.attention.length === 0 ? (
             <Empty title="Nothing is waiting for you.">
-              <p>When Lgbids drafts an application that needs your input or is ready to send, it appears here.</p>
+              <p>When Early Bids Get Work drafts an application that needs your input or is ready to send, it appears here.</p>
             </Empty>
           ) : (
             <ul className="rows">
@@ -401,7 +401,7 @@ export function DashboardPage({ onTimeZone }: { onTimeZone: (tz: string) => void
         ) : d.counts.sourcesEnabled === 0 ? (
           <Callout tone="warn" title="No sources are turned on.">
             <p>
-              Lgbids has nowhere to look for bids. <Link to="/sources">Turn on a source</Link>.
+              Early Bids Get Work has nowhere to look for bids. <Link to="/sources">Turn on a source</Link>.
             </p>
           </Callout>
         ) : otherSources.length > 0 && otherSources.every((s) => s.lastStatus === 'never') ? (
