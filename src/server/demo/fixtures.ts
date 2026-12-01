@@ -439,6 +439,12 @@ const SAANICH: SaanichNotice[] = [
     body: '<p>The District of Saanich invites quotations from qualified contractors for yard maintenance services (lawn mowing, hedge trimming, weeding and seasonal clean-up) at District-owned residential properties, on an as-needed basis at hourly rates for a one (1) year term.</p><p>Quotations must be submitted by email to quotes@saanich.example before the closing time. Please include your hourly rates, proof of WorkSafeBC coverage and $2,000,000 liability insurance.</p><p>Questions may be directed to parks.contracts@saanich.example.</p>',
   },
   {
+    slug: 'parks-grounds-maintenance-term',
+    title: 'Parks and Boulevard Grounds Maintenance (3-Year Term)',
+    closesInDays: 24,
+    body: '<p>RFP 26-155. The District of Saanich invites proposals for grounds maintenance of 14 parks and boulevards. The term of the contract is three (3) years, with two (2) one-year options to renew.</p><p>The mowing season runs from April 1 to October 31. Turf areas shall be mowed weekly during the season, shrub beds weeded every two weeks. Total turf area is approximately 12.5 hectares.</p><p>Submit a schedule of prices showing a price per visit and an annual price. Evaluation: Price 40%, Experience 30%, Work plan 30%. Proposals by email to proposals@saanich.example. Questions to parks.contracts@saanich.example.</p>',
+  },
+  {
     slug: 'rock-wall-construction',
     title: 'Rock Wall Construction',
     closesInDays: 21,

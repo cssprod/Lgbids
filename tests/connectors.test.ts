@@ -194,6 +194,7 @@ describe('RSS feed', () => {
     expect(outcome.items.map((i) => i.title)).toEqual([
       'Boulevard and Median Landscape Maintenance',
       'Yard Maintenance Services',
+      'Parks and Boulevard Grounds Maintenance (3-Year Term)',
       'Rock Wall Construction',
       'Arboricultural Services',
     ]);

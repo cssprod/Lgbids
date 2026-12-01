@@ -69,6 +69,11 @@ describe('readContractTerms', () => {
     expect(o.frequencies).toEqual([]);
     expect(o.quantities[0]).toMatchObject({ value: 450, unit: 'm2' });
   });
+  it('reads two tasks with their own rates in one sentence', () => {
+    const x = readContractTerms('The season is April to October. Turf shall be mowed weekly during the season, shrub beds weeded every two weeks.');
+    expect(x.frequencies.find((f) => f.task === 'mowing')?.perYear).toBe(30);
+    expect(x.frequencies.find((f) => f.task === 'bed and shrub maintenance')?.perYear).toBe(15);
+  });
   it('reads explicit visit counts and other wordings', () => {
     const x = readContractTerms('Contractor shall provide 26 cuts per year. This is a 24 month agreement for snow removal and ongoing maintenance of 6 sites. Sanding twice a year.');
     expect(x.frequencies.find((f) => f.task === 'mowing')?.perYear).toBe(26);

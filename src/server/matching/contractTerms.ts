@@ -133,11 +133,15 @@ function readFrequencies(text: string, season: ContractTerms['season']): Contrac
   const seasonWeeks = season ? seasonMonths(season.value) * WEEKS_PER_MONTH : null;
   for (const sentence of sentences) {
     for (const { task, re } of TASKS) {
-      if (!new RegExp(`\\b(?:${re})\\b`, 'i').test(sentence)) continue;
+      const taskRe = new RegExp(`\\b(?:${re})\\b`, 'i');
+      if (!taskRe.test(sentence)) continue;
       if (out.some((f) => f.task === task && f.source === sentence)) continue;
+      // "mowed weekly, shrub beds weeded every two weeks": read each task against its own clause when it has a rate of its own.
+      const clause = sentence.split(/[,;]/).find((c) => taskRe.test(c) && (INTERVALS.some((i) => i.re.test(c)) || /\b\d{1,3}\s*(?:cuts?|mows?|visits?|times)\b|\bevery \d{1,2} days\b/i.test(c)));
+      const scope = clause ?? sentence;
 
       // An explicit count: "26 cuts", "a minimum of 20 visits".
-      const count = new RegExp(`\\b(\\d{1,3})\\s*(?:cuts?|mows?|mowings?|visits?|services?|applications?|occasions?|times)\\b`, 'i').exec(sentence);
+      const count = new RegExp(`\\b(\\d{1,3})\\s*(?:cuts?|mows?|mowings?|visits?|services?|applications?|occasions?|times)\\b`, 'i').exec(scope);
       if (count) {
         const n = Number(count[1]);
         if (n >= 1 && n <= 400) {
@@ -145,12 +149,12 @@ function readFrequencies(text: string, season: ContractTerms['season']): Contrac
           continue;
         }
       }
-      const every = /\bevery (\d{1,2}) days\b/i.exec(sentence);
+      const every = /\bevery (\d{1,2}) days\b/i.exec(scope);
       if (every && seasonWeeks) {
         out.push({ task, text: every[0], perYear: Math.round((seasonWeeks * 7) / Number(every[1])), source: sentence.slice(0, 220) });
         continue;
       }
-      const interval = INTERVALS.find((i) => i.re.test(sentence));
+      const interval = INTERVALS.find((i) => i.re.test(scope));
       if (interval) {
         let perYear: number | null = interval.perYear ?? null;
         if (perYear === null && interval.perWeek !== null && seasonWeeks) perYear = Math.round(interval.perWeek * seasonWeeks);
