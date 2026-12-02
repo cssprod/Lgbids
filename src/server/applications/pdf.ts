@@ -1,9 +1,10 @@
 import { DateTime } from 'luxon';
 import PDFDocument from 'pdfkit';
+import type { BuyerSchedule } from '../../shared/estimatePrice.js';
 import type { Profile } from '../../shared/schemas.js';
 import type { OpportunityRecord } from '../contracts.js';
 import { formatLocal } from '../util/dates.js';
-import { collapse } from '../util/text.js';
+import { collapse, formatMoney } from '../util/text.js';
 import { companyName, legalCompanyName, letterSections, noticeLine, packageFilename, submissionWord, type LetterSection } from './templates.js';
 
 export { packageFilename };
@@ -259,10 +260,29 @@ function pageNumbers(l: Layout, footerLeft: string): void {
   }
 }
 
+function priceSchedule(l: Layout, s: BuyerSchedule): void {
+  const money = (n: number) => formatMoney(n, { cents: true });
+  // Keep the schedule in one piece: start a new page when it will not fit on this one.
+  const periods = s.years.length + (s.years.length > 1 ? 1 : 0) + s.optionYears.length;
+  const needed = 70 + (s.rows.length + periods + 2) * 20;
+  if (needed < bottom(l.doc) - MARGIN) ensureSpace(l, needed);
+  heading(l, 'Price schedule');
+  table(
+    l,
+    ['Work', 'Quantity', 'Visits a year', 'Price a visit', 'Price a year'],
+    s.rows.map((r) => [r.work, r.quantity, String(r.visitsPerYear), money(r.perVisit), money(r.perYear)]),
+  );
+  const lines: string[][] = s.years.map((y) => [`Year ${y.year}${y.months < 12 ? ` (${y.months} months)` : ''}`, money(y.price)]);
+  if (s.years.length > 1) lines.push(['Total for the term', money(s.years.reduce((t, y) => t + y.price, 0))]);
+  for (const y of s.optionYears) lines.push([`Option year ${y.year}${y.months < 12 ? ` (${y.months} months)` : ''}`, money(y.price)]);
+  table(l, ['Period', 'Price'], lines);
+  paragraph(l, `All prices are in Canadian dollars and exclude ${s.taxPercent > 0 ? `GST (${s.taxPercent}%)` : 'applicable taxes'}.`, { size: SMALL_SIZE, color: MUTED_COLOR });
+}
+
 export async function buildPackagePdf(
   opp: OpportunityRecord,
   profile: Profile,
-  opts: { priceTotal: number | null; priceNotes: string; includeRates: boolean; zone: string; now: Date },
+  opts: { priceTotal: number | null; priceNotes: string; includeRates: boolean; zone: string; now: Date; schedule?: BuyerSchedule | null },
 ): Promise<Buffer> {
   const sections = letterSections(opp, profile, opts);
   const company = companyName(profile);
@@ -292,7 +312,21 @@ export async function buildPackagePdf(
   if (cover) section(l, cover, false);
   // The cover letter stands on its own; the supporting sections start on a fresh page.
   if (rest.length) doc.addPage();
-  for (const s of rest) section(l, s, true);
+  // The price schedule belongs with the pricing, before the signed declaration.
+  const schedule = opts.schedule && opts.schedule.rows.length > 0 ? opts.schedule : null;
+  let scheduled = false;
+  for (const s of rest) {
+    if (schedule && !scheduled && s.heading === 'Declaration') {
+      priceSchedule(l, schedule);
+      scheduled = true;
+    }
+    section(l, s, true);
+    if (schedule && !scheduled && s.heading === 'Pricing') {
+      priceSchedule(l, schedule);
+      scheduled = true;
+    }
+  }
+  if (schedule && !scheduled) priceSchedule(l, schedule);
 
   pageNumbers(l, [company, collapse(opp.referenceNumber)].filter(Boolean).join(' – '));
   doc.end();

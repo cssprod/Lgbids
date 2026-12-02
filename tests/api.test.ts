@@ -915,6 +915,22 @@ describe('estimates', () => {
     expect(applied.json().priceNotes).toMatch(/Yearly price/);
     expect(deps.store.getApplication(appId)!.priceTotal).toBe(39847.5);
 
+    // The package carries the price schedule while the application has the estimate's price.
+    const pdfText = async () => {
+      // The harness fakes the pipeline, so build the package with the real one.
+      const { createPipeline } = await import('../src/server/pipeline/run.js');
+      const { content } = await createPipeline(deps).packagePdf(appId);
+      const { extractText, getDocumentProxy } = await import('unpdf');
+      return (await extractText(await getDocumentProxy(new Uint8Array(content)), { mergePages: true })).text;
+    };
+    const withSchedule = await pdfText();
+    expect(withSchedule).toContain('Price schedule');
+    expect(withSchedule).toContain('$1,328.25');
+    expect(withSchedule).toContain('Total for the term');
+    expect(withSchedule).not.toMatch(/crew hours|margin|overhead/i);
+    await app.inject({ method: 'PATCH', url: `/api/applications/${appId}`, payload: { priceTotal: 50000 } });
+    expect(await pdfText()).not.toContain('Price schedule');
+
     // Changing a figure withdraws the approval.
     const edited = (await app.inject({ method: 'PUT', url: `/api/opportunities/${id}/estimate`, payload: { ...input, lines: [{ ...input.lines[0], visitsPerYear: 26 }] } })).json();
     expect(edited.input.approved).toBe(false);

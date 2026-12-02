@@ -16,6 +16,8 @@ import {
 import { assessReadiness, draftApplication, mergeChecklist } from '../applications/draft.js';
 import { transmittalText } from '../applications/templates.js';
 import { buildPackagePdf } from '../applications/pdf.js';
+import { estimateInputSchema } from '../../shared/estimating.js';
+import { buyerSchedule, type BuyerSchedule } from '../../shared/estimatePrice.js';
 import { packageFilename } from '../applications/templates.js';
 import type { AppDeps, ApplicationPatch, DraftContext, OpportunityRecord, OutgoingMail, Pipeline, SendResult, SourceTestResult } from '../contracts.js';
 import { HttpError, type HttpClient } from '../http/client.js';
@@ -388,8 +390,23 @@ export function createPipeline(deps: AppDeps): Pipeline {
     return nowIso(start);
   }
 
+  /**
+   * The approved estimate's price schedule, but only while the application still
+   * carries that estimate's price: a schedule that disagreed with the price in
+   * the letter would do more harm than none.
+   */
+  function scheduleFor(app: Application): BuyerSchedule | null {
+    const saved = store.getEstimate(app.opportunityId);
+    const parsed = saved ? estimateInputSchema.safeParse(saved.input) : null;
+    if (!parsed?.success || !parsed.data.approved || app.priceTotal === null) return null;
+    const schedule = buyerSchedule(parsed.data, settings.getEstimating());
+    const term = schedule.years.reduce((t, y) => t + y.price, 0);
+    const matches = Math.abs(app.priceTotal - schedule.perYear) < 0.01 || Math.abs(app.priceTotal - term) < 0.01;
+    return matches ? schedule : null;
+  }
+
   async function packagePdfFor(app: Application, opp: OpportunityRecord, profile: Profile, now: Date): Promise<{ filename: string; content: Buffer }> {
-    const content = await buildPackagePdf(opp, profile, { priceTotal: app.priceTotal, priceNotes: app.priceNotes, includeRates: app.includeRates, zone, now });
+    const content = await buildPackagePdf(opp, profile, { priceTotal: app.priceTotal, priceNotes: app.priceNotes, includeRates: app.includeRates, zone, now, schedule: scheduleFor(app) });
     return { filename: packageFilename(opp, profile), content };
   }
 

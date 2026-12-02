@@ -112,3 +112,40 @@ export function estimate(input: EstimateInput, settings: EstimatingSettings): Es
     warnings,
   };
 }
+
+/** What the buyer sees of an estimate: the work and its prices, never hours, costs or margin. */
+export interface BuyerSchedule {
+  rows: { work: string; quantity: string; visitsPerYear: number; perVisit: number; perYear: number }[];
+  perYear: number;
+  years: EstimateYear[];
+  optionYears: EstimateYear[];
+  taxPercent: number;
+}
+
+const UNIT_TEXT = { m2: 'm²', m: 'm', each: '', hour: 'h' } as const;
+
+export function buyerSchedule(input: EstimateInput, settings: EstimatingSettings): BuyerSchedule {
+  const r = estimate(input, settings);
+  const rows = input.lines
+    .map((line, i) => ({ line, res: r.lines[i]! }))
+    .filter(({ line, res }) => line.quantity > 0 && line.visitsPerYear > 0 && res.pricePerYear > 0)
+    .map(({ line, res }) => {
+      const unit = UNIT_TEXT[TASKS[line.task].unit];
+      const qty = line.quantity.toLocaleString('en-CA');
+      return {
+        work: res.label + (line.sites > 1 ? ` (${line.sites} sites)` : ''),
+        quantity: unit ? `${qty} ${unit}` : `${qty} ${TASKS[line.task].per}`,
+        visitsPerYear: line.visitsPerYear,
+        perVisit: res.pricePerVisit,
+        perYear: res.pricePerYear,
+      };
+    });
+  const firstOption = Math.ceil(input.termMonths / 12) + 1;
+  return {
+    rows,
+    perYear: r.pricePerYear,
+    years: r.years,
+    optionYears: input.optionMonths > 0 ? termYears(r.pricePerYear, input.optionMonths, settings.yearlyIncreasePercent, firstOption) : [],
+    taxPercent: settings.taxPercent,
+  };
+}
