@@ -122,6 +122,7 @@ export function TopBar({ signOut = false }: { signOut?: boolean }) {
   const shell = useRef<HTMLDivElement>(null);
   const nav = useRef<HTMLElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoverOpened = useRef(0);
   const [open, setOpen] = useState<string | null>(null);
   const [left, setLeft] = useState(0);
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
@@ -157,8 +158,13 @@ export function TopBar({ signOut = false }: { signOut?: boolean }) {
     }
     setOpen(key);
   };
-  const toggle = (key: string) => (open === key ? close() : show(key));
-  const hover = (key: string) => (e: React.PointerEvent) => e.pointerType === "mouse" && show(key);
+  // A click right after the pointer opened the menu by hovering keeps it open.
+  const toggle = (key: string) => (open === key && Date.now() - hoverOpened.current > 600 ? close() : show(key));
+  const hover = (key: string) => (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    if (open !== key) hoverOpened.current = Date.now();
+    show(key);
+  };
   const leave = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse") return;
     cancelClose();
