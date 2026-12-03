@@ -63,19 +63,26 @@ export function SetupChecklist({ items, sampleBids }: { items: ChecklistItem[]; 
 /** The side list of steps in the guide. */
 export function SetupStepper({ items, current }: { items: ChecklistItem[]; current: string }) {
   return (
-    <ol className="space-y-1">
-      {items.map((i, n) => (
-        <li key={i.key}>
-          <Link
-            href={stepHref(i.key)}
-            aria-current={i.key === current ? "step" : undefined}
-            className={cn("flex min-h-10 items-center gap-3 rounded-2xl px-3 py-2 text-sm transition-all duration-200", i.key === current ? "glass font-medium text-foreground" : "text-muted-foreground hover:translate-x-1 hover:bg-foreground/[0.05] hover:text-foreground")}
-          >
-            <span className="grid size-5 place-items-center">{i.done || i.skipped ? <StepIcon item={i} /> : <span className="text-xs tabular-nums">{n + 1}</span>}</span>
-            <span className="min-w-0">{i.title}{i.optional && <span className="ml-1 text-xs font-normal text-muted-foreground">(optional)</span>}</span>
-          </Link>
-        </li>
-      ))}
+    <ol className="glass flex items-center rounded-full p-1">
+      {items.map((i, n) => {
+        const here = i.key === current;
+        return (
+          <li key={i.key} className={cn("flex items-center", n < items.length - 1 && "flex-1 after:mx-1 after:h-px after:min-w-1 after:flex-1 after:bg-foreground/15")}>
+            <Link
+              href={stepHref(i.key)}
+              aria-current={here ? "step" : undefined}
+              title={i.optional ? `${i.title} (optional)` : i.title}
+              className={cn(
+                "flex h-9 min-w-9 shrink-0 items-center justify-center gap-2 rounded-full border border-transparent text-sm transition-colors duration-200",
+                here ? "tone-violet tone-chip px-2 font-medium shadow-sm md:px-3.5" : "text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground",
+              )}
+            >
+              <span className="grid size-5 shrink-0 place-items-center">{i.done || i.skipped ? <StepIcon item={i} /> : <span className="text-xs font-semibold tabular-nums">{n + 1}</span>}</span>
+              <span className={here ? "hidden whitespace-nowrap md:inline" : "sr-only"}>{i.title}</span>
+            </Link>
+          </li>
+        );
+      })}
     </ol>
   );
 }

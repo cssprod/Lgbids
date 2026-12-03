@@ -14,7 +14,6 @@ import { AreaFields, CapabilitiesFields, CompanyFields, InsuranceFields, RatesFi
 import { ContinueBar, FinishForm, SetupStepper, StepForm } from "@/components/setup";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Set up" };
@@ -38,19 +37,16 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   const doneCount = items.filter((i) => i.key !== "finish" && i.done).length;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[15rem_1fr]">
-      <aside className="hidden lg:block">
-        <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Setup</p>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span className="font-semibold uppercase tracking-wide">Setup · step {index + 1} of {KEYS.length}</span>
+          <Link href="/" className="-mr-2 inline-flex h-8 items-center rounded-full px-2 hover:bg-foreground/[0.06] hover:text-foreground">Finish later</Link>
+        </div>
         <SetupStepper items={items} current={step} />
-        <Link href="/" className="mt-4 flex h-9 items-center rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground">Finish later</Link>
-      </aside>
+      </div>
       <div className="min-w-0 space-y-6">
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground lg:hidden">
-            <span>Step {index + 1} of {KEYS.length}</span>
-            <Link href="/" className="-mr-2 inline-flex h-8 items-center rounded-full px-2 hover:bg-foreground/[0.06] hover:text-foreground">Finish later</Link>
-          </div>
-          <Progress value={((index + 1) / KEYS.length) * 100} className="lg:hidden" label="Setup progress" />
           <h1 className="text-3xl font-semibold tracking-tight">{meta.title}</h1>
           <p className="text-sm text-muted-foreground">{meta.blurb}</p>
         </div>

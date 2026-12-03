@@ -72,7 +72,7 @@ export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp, mai
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="recent-checks">
         <CardHeader><CardTitle className="text-base">Recent checks</CardTitle></CardHeader>
         <CardContent>
           <ul className="space-y-1 text-sm">
