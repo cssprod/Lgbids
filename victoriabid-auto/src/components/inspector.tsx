@@ -34,6 +34,7 @@ export interface InspectorProps {
     score: number | null;
     decision: string;
     categories: string[];
+    categoryKeys: string[];
     extracted: ExtractedRfp;
     breakdown: ScoreResult | null;
     documents: { id: string; kind: string; fileName: string; uploaded: boolean }[];
@@ -133,7 +134,7 @@ function ApproveDialog({ open, onOpenChange, props }: { open: boolean; onOpenCha
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Approve & finalize this bid?" description="The price, letter and attachments are locked and the final PDF and ZIP are produced.">
       <div className="space-y-4 text-sm">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg bg-muted/60 p-3">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-2xl bg-foreground/[0.05] p-3">
           <dt className="text-muted-foreground">Bid</dt><dd className="font-medium">{tender.referenceNo || tender.title}</dd>
           <dt className="text-muted-foreground">Price</dt><dd className="font-medium tabular-nums">{cad(pkg.totalPrice)} (excl. GST)</dd>
           <dt className="text-muted-foreground">Submission</dt>
@@ -151,7 +152,7 @@ function ApproveDialog({ open, onOpenChange, props }: { open: boolean; onOpenCha
             <Checkbox checked={send} disabled={!smtpReady} onChange={(e) => setSend(e.target.checked)} className="mt-0.5" />
             <span>
               Send it now to <strong>{tender.submissionEmail}</strong>, with a copy to you.
-              {!smtpReady && <span className="block text-xs text-muted-foreground">E-mail sending is not set up (SMTP_URL). You will download the package and send it yourself.</span>}
+              {!smtpReady && <span className="block text-xs text-muted-foreground">E-mail sending is not set up yet (Profile → Connections). You will download the package and send it yourself.</span>}
             </span>
           </label>
         )}
@@ -215,9 +216,9 @@ export function Inspector(props: InspectorProps) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-4">
         <ScoreRing score={tender.score} decision={tender.decision} size={64} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[14rem] flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight">Bid Package Inspector</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Bid Package <span className="text-gradient">Inspector</span></h1>
             <DecisionBadge decision={tender.decision} />
             {tender.status === "passed" && <Badge variant="outline">Passed</Badge>}
             {tender.status === "expired" && <Badge variant="outline">Closed</Badge>}
@@ -227,12 +228,12 @@ export function Inspector(props: InspectorProps) {
         {!final && <Countdown closingAt={tender.closingAt} className="text-sm" />}
       </div>
 
-      {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="glass tone-rose tone-wash rounded-2xl px-4 py-2 text-sm text-destructive">{error}</p>}
       {pkg?.status === "draft" && pkg.submissionNote && (
-        <p className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm"><FileWarning className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden /> {pkg.submissionNote}</p>
+        <p className="glass tone-amber tone-wash flex gap-2 rounded-2xl px-4 py-3 text-sm"><FileWarning className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden /> {pkg.submissionNote}</p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <RfpSummary tender={tender} pkg={pkg} locked={locked} onAcknowledge={(acknowledgedAddenda) => void save({ acknowledgedAddenda })} />
         <div className="space-y-4">
           {pkg?.status === "approved" && <ApprovedPanel props={props} />}
@@ -281,8 +282,8 @@ export function Inspector(props: InspectorProps) {
       </div>
 
       {!final && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/90 backdrop-blur">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="glass-strong fixed inset-x-2 bottom-2 z-20 rounded-3xl sm:inset-x-6 sm:bottom-3">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5">
             <div className="text-sm">
               {pkg ? (
                 <>
@@ -295,11 +296,11 @@ export function Inspector(props: InspectorProps) {
             </div>
             <div className="flex gap-2">
               <ActionButton action={() => passAction(tender.id)} variant="outline" showMessage={false}>
-                <Archive aria-hidden /> Pass / Archive
+                <Archive aria-hidden /> Pass<span className="hidden sm:inline"> / Archive</span>
               </ActionButton>
               {pkg && (
                 <Button onClick={() => setApproveOpen(true)} disabled={saving || pkg.status !== "draft"} size="default">
-                  <Lock aria-hidden /> Approve &amp; Finalize Bid
+                  <Lock aria-hidden /> Approve<span className="hidden sm:inline"> &amp; Finalize Bid</span>
                 </Button>
               )}
             </div>

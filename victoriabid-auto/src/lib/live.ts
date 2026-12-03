@@ -24,13 +24,15 @@ export interface RunSnapshot {
 export interface LiveStatus {
   version: string;
   ready: number;
+  /** Sources that are turned on and failed (or were blocked) on their last check. */
+  failing: number;
   run: RunSnapshot | null;
   tender?: { version: string | null };
 }
 
 const hash = (parts: unknown[]) => createHash("sha1").update(JSON.stringify(parts)).digest("hex").slice(0, 16);
 
-export async function queueVersion(): Promise<{ version: string; ready: number }> {
+export async function queueVersion(): Promise<{ version: string; ready: number; failing: number }> {
   const [t, p, s, ready, settings] = await Promise.all([
     prisma.tender.aggregate({ _max: { updatedAt: true }, _count: true }),
     prisma.bidPackage.aggregate({ _max: { updatedAt: true }, _count: true }),
@@ -38,7 +40,8 @@ export async function queueVersion(): Promise<{ version: string; ready: number }
     prisma.tender.count({ where: { status: "drafted", bidPackage: { status: "draft" } } }),
     prisma.appState.findUnique({ where: { key: "settings" }, select: { updatedAt: true } }),
   ]);
-  return { version: hash([t._max.updatedAt, t._count, p._max.updatedAt, p._count, s, ready, settings?.updatedAt]), ready };
+  const failing = s.filter((x) => x.enabled && (x.lastStatus === "error" || x.lastStatus === "blocked")).length;
+  return { version: hash([t._max.updatedAt, t._count, p._max.updatedAt, p._count, s, ready, settings?.updatedAt]), ready, failing };
 }
 
 export async function tenderVersion(id: string): Promise<string | null> {

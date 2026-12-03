@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, CheckCircle2, CircleAlert, CircleDashed, ExternalLink, FileText, Loader2, Paperclip, XCircle } from "lucide-react";
+import { CategoryChip } from "@/components/bid-bits";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,7 +37,7 @@ export function RfpSummary({ tender, pkg, locked, onAcknowledge }: Pick<Inspecto
         <CardHeader className="pb-3">
           <div className="flex flex-wrap gap-1.5">
             {tender.isSample && <Badge variant="outline">Sample</Badge>}
-            {tender.categories.map((c) => <Badge key={c} variant="secondary">{c}</Badge>)}
+            {tender.categories.map((c, i) => <CategoryChip key={c} category={tender.categoryKeys[i]} label={c} />)}
           </div>
           <CardTitle className="text-lg">{tender.title}</CardTitle>
           <p className="text-sm text-muted-foreground">{tender.buyer}{tender.locality && ` · ${tender.locality}`} · via {tender.sourceName}</p>
@@ -83,7 +84,7 @@ export function RfpSummary({ tender, pkg, locked, onAcknowledge }: Pick<Inspecto
                   <span className="font-medium">{f.label}</span>
                   <span className="tabular-nums text-muted-foreground">{f.points}/{f.max}</span>
                 </div>
-                <Progress value={(f.points / f.max) * 100} className="mt-1" indicatorClassName={f.points / f.max >= 0.75 ? "bg-success" : f.points / f.max >= 0.45 ? "bg-warning" : "bg-destructive"} />
+                <Progress value={(f.points / f.max) * 100} className="mt-1" indicatorClassName={f.points / f.max >= 0.75 ? "from-success to-success" : f.points / f.max >= 0.45 ? "from-warning to-warning" : "from-destructive to-destructive"} />
                 <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">{f.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
               </div>
             ))}

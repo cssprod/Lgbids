@@ -9,6 +9,7 @@ import { ActionButton } from "@/components/action-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { SOURCE_KIND_TONE } from "@/lib/tones";
 
 type Source = { key: string; name: string; kind: string; url: string; enabled: boolean; notes: string; lastRunAt: string | null; lastStatus: string; lastMessage: string; lastFound: number; failingSince: string | null };
 type Run = { id: string; startedAt: string; status: string; trigger: string; found: number; added: number; drafted: number; log: string };
@@ -45,16 +46,16 @@ export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp, mai
           <p className="text-xs text-muted-foreground">
             <Link href="/profile?tab=connections" className="font-medium text-primary underline-offset-4 hover:underline">Change the mailbox, sending, schedule or AI reader in Connections</Link>.
           </p>
-          <ul className="divide-y rounded-lg border">
+          <ul className="divide-y overflow-hidden rounded-2xl border bg-card/40">
             {sources.map((s) => {
               const st = STATUS[s.lastStatus] ?? STATUS.never;
               return (
-                <li key={s.key} className="grid gap-2 px-3 py-3 sm:grid-cols-[auto_1fr_auto] sm:items-center">
+                <li key={s.key} className="grid gap-2 px-3 py-3 transition-colors hover:bg-foreground/[0.03] sm:grid-cols-[auto_1fr_auto] sm:items-center">
                   <Switch checked={s.enabled} aria-label={`${s.enabled ? "Turn off" : "Turn on"} ${s.name}`} onCheckedChange={(v) => start(async () => { await toggleSourceAction(s.key, v); router.refresh(); })} />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{s.name}</span>
-                      <Badge variant="outline">{KIND[s.kind] ?? s.kind}</Badge>
+                      <Badge variant="tone" className={SOURCE_KIND_TONE[s.kind] ?? "tone-slate"}>{KIND[s.kind] ?? s.kind}</Badge>
                       {s.enabled && <Badge variant={st.variant}>{st.label}</Badge>}
                       {s.enabled && s.failingSince && <span className="text-xs text-destructive">failing since {when(s.failingSince)}</span>}
                     </div>

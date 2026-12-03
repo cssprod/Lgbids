@@ -86,7 +86,7 @@ export function PricingEditor({ sheet, locked, saving, onEdit, onMargin, edited 
           </table>
         </div>
 
-        <div className="grid gap-4 rounded-lg bg-muted/60 p-4 sm:grid-cols-2">
+        <div className="grid gap-4 rounded-2xl bg-foreground/[0.05] p-4 sm:grid-cols-2">
           <dl className="space-y-1 text-sm">
             <div className="flex justify-between"><dt className="text-muted-foreground">Direct cost / year</dt><dd className="tabular-nums">{cad(sheet.directCostPerYear)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted-foreground">Overhead ({sheet.overheadPct}%)</dt><dd className="tabular-nums">{cad(sheet.overheadCost)}</dd></div>

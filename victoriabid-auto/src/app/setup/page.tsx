@@ -51,7 +51,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             <Link href="/" className="hover:text-foreground">Finish later</Link>
           </div>
           <Progress value={((index + 1) / KEYS.length) * 100} className="lg:hidden" />
-          <h1 className="text-2xl font-semibold tracking-tight">{meta.title}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{meta.title}</h1>
           <p className="text-sm text-muted-foreground">{meta.blurb}</p>
         </div>
         <Step step={step} next={next} back={back} sampleBids={sampleBids} doneCount={doneCount} items={items} />
@@ -65,24 +65,24 @@ function Welcome({ firstStep }: { firstStep: SetupStepKey }) {
     <div className="mx-auto max-w-2xl space-y-6 py-4">
       <div className="space-y-2">
         <p className="flex items-center gap-2 text-sm font-medium text-primary"><Sparkles className="size-4" aria-hidden /> Welcome to VictoriaBid Auto</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Let&apos;s set it up for your company</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Let&apos;s set it up for <span className="text-gradient">your company</span></h1>
         <p className="text-muted-foreground">About ten minutes. After that it finds grounds and landscaping tenders around Greater Victoria, scores them against your rules, prices them from your rates and writes the proposal. You only approve.</p>
       </div>
       <ul className="grid gap-3 sm:grid-cols-3">
         {[
-          { icon: ShieldCheck, title: "Your company", text: "Details, services, rates and documents. Letters state only what you enter." },
-          { icon: Inbox, title: "Alert e-mails", text: "Connect the mailbox that gets BC Bid, Bonfire and other alerts (read-only)." },
-          { icon: MailCheck, title: "Sending", text: "Optional: send e-mail bids after approval, and get told when a bid needs you." },
-        ].map((c) => (
-          <Card key={c.title} className="space-y-1.5 p-4">
-            <c.icon className="size-5 text-primary" aria-hidden />
+          { icon: ShieldCheck, tone: "tone-emerald", title: "Your company", text: "Details, services, rates and documents. Letters state only what you enter." },
+          { icon: Inbox, tone: "tone-sky", title: "Alert e-mails", text: "Connect the mailbox that gets BC Bid, Bonfire and other alerts (read-only)." },
+          { icon: MailCheck, tone: "tone-violet", title: "Sending", text: "Optional: send e-mail bids after approval, and get told when a bid needs you." },
+        ].map((c, i) => (
+          <Card key={c.title} className={`lift group animate-rise tone-wash space-y-2 p-4 ${c.tone}`} style={{ "--i": i + 1 } as React.CSSProperties}>
+            <span className="tone-icon grid size-10 place-items-center rounded-xl"><c.icon className="size-5" aria-hidden /></span>
             <p className="font-medium">{c.title}</p>
             <p className="text-sm text-muted-foreground">{c.text}</p>
           </Card>
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
-        <Link href={href(firstStep)} className={buttonVariants({ size: "lg" })}>Start <ArrowRight aria-hidden /></Link>
+        <Link href={href(firstStep)} className={buttonVariants({ size: "lg" })}>Start <ArrowRight className="hover-nudge" aria-hidden /></Link>
         <Link href="/" className={buttonVariants({ variant: "ghost", size: "lg" })}>Look around with sample bids first</Link>
       </div>
       <p className="text-xs text-muted-foreground">You can stop at any point; a checklist on the queue picks up where you left off.</p>

@@ -2,52 +2,77 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* shadcn/ui tokens (stone base, forest-green primary). */
+/*
+ * Tokens: a cool, light "frosted" base with an emerald-to-teal brand colour,
+ * and a set of colour-coding hues (see the tone-* classes below).
+ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.985 0.002 106);
-  --foreground: oklch(0.2 0.01 150);
+  --radius: 1rem;
+  --background: oklch(0.972 0.012 225);
+  --foreground: oklch(0.23 0.035 258);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.01 150);
+  --card-foreground: oklch(0.23 0.035 258);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.01 150);
-  --primary: oklch(0.42 0.09 155);
-  --primary-foreground: oklch(0.985 0.01 150);
-  --secondary: oklch(0.95 0.008 140);
-  --secondary-foreground: oklch(0.25 0.02 150);
-  --muted: oklch(0.955 0.005 120);
-  --muted-foreground: oklch(0.5 0.015 140);
-  --accent: oklch(0.94 0.02 150);
-  --accent-foreground: oklch(0.25 0.04 155);
-  --destructive: oklch(0.55 0.2 27);
-  --warning: oklch(0.72 0.15 70);
-  --success: oklch(0.55 0.13 152);
-  --border: oklch(0.91 0.006 120);
-  --input: oklch(0.88 0.008 120);
-  --ring: oklch(0.55 0.09 155);
+  --popover-foreground: oklch(0.23 0.035 258);
+  --primary: oklch(0.5 0.13 168);
+  --primary-2: oklch(0.5 0.12 215);
+  --primary-foreground: oklch(0.99 0.01 170);
+  --secondary: oklch(0.93 0.022 240);
+  --secondary-foreground: oklch(0.3 0.05 258);
+  --muted: oklch(0.945 0.014 235);
+  --muted-foreground: oklch(0.45 0.035 258);
+  --accent: oklch(0.925 0.045 175);
+  --accent-foreground: oklch(0.3 0.08 172);
+  --destructive: oklch(0.55 0.21 22);
+  --warning: oklch(0.74 0.16 68);
+  --success: oklch(0.52 0.14 158);
+  --border: oklch(0.3 0.05 258 / 0.12);
+  --input: oklch(0.3 0.05 258 / 0.2);
+  --ring: oklch(0.6 0.14 200);
+
+  --glass: oklch(1 0 0 / 0.6);
+  --glass-strong: oklch(1 0 0 / 0.76);
+  --glass-border: oklch(1 0 0 / 0.75);
+  --glass-shadow: inset 0 1px 0 oklch(1 0 0 / 0.85), 0 1px 1px oklch(0.3 0.06 258 / 0.04), 0 14px 34px -18px oklch(0.3 0.09 258 / 0.3);
+  --glass-shadow-hover: inset 0 1px 0 oklch(1 0 0 / 0.9), 0 2px 4px oklch(0.3 0.06 258 / 0.05), 0 26px 48px -20px oklch(0.3 0.09 258 / 0.4);
+  --tone-ink-l: 0.4;
+  --tone-mix: 14%;
+  --aurora-l: 0.86;
+  --aurora-o: 0.6;
 }
 
 .dark {
-  --background: oklch(0.17 0.01 150);
-  --foreground: oklch(0.95 0.005 120);
-  --card: oklch(0.21 0.012 150);
-  --card-foreground: oklch(0.95 0.005 120);
-  --popover: oklch(0.21 0.012 150);
-  --popover-foreground: oklch(0.95 0.005 120);
-  --primary: oklch(0.72 0.12 155);
-  --primary-foreground: oklch(0.18 0.02 155);
-  --secondary: oklch(0.27 0.012 150);
-  --secondary-foreground: oklch(0.95 0.005 120);
-  --muted: oklch(0.26 0.01 150);
-  --muted-foreground: oklch(0.7 0.012 140);
-  --accent: oklch(0.3 0.03 155);
-  --accent-foreground: oklch(0.95 0.01 150);
-  --destructive: oklch(0.65 0.19 25);
-  --warning: oklch(0.78 0.14 75);
-  --success: oklch(0.7 0.13 152);
-  --border: oklch(0.3 0.01 150);
-  --input: oklch(0.34 0.012 150);
-  --ring: oklch(0.6 0.1 155);
+  --background: oklch(0.17 0.03 258);
+  --foreground: oklch(0.96 0.01 235);
+  --card: oklch(0.25 0.035 258);
+  --card-foreground: oklch(0.96 0.01 235);
+  --popover: oklch(0.25 0.035 258);
+  --popover-foreground: oklch(0.96 0.01 235);
+  --primary: oklch(0.76 0.14 168);
+  --primary-2: oklch(0.76 0.12 210);
+  --primary-foreground: oklch(0.18 0.04 200);
+  --secondary: oklch(0.31 0.04 258);
+  --secondary-foreground: oklch(0.96 0.01 235);
+  --muted: oklch(0.29 0.035 258);
+  --muted-foreground: oklch(0.76 0.03 245);
+  --accent: oklch(0.34 0.06 180);
+  --accent-foreground: oklch(0.95 0.03 175);
+  --destructive: oklch(0.7 0.19 22);
+  --warning: oklch(0.82 0.15 78);
+  --success: oklch(0.76 0.15 158);
+  --border: oklch(1 0 0 / 0.1);
+  --input: oklch(1 0 0 / 0.18);
+  --ring: oklch(0.72 0.13 200);
+
+  --glass: oklch(0.27 0.04 258 / 0.55);
+  --glass-strong: oklch(0.25 0.04 258 / 0.78);
+  --glass-border: oklch(1 0 0 / 0.11);
+  --glass-shadow: inset 0 1px 0 oklch(1 0 0 / 0.09), 0 14px 34px -18px oklch(0 0 0 / 0.7);
+  --glass-shadow-hover: inset 0 1px 0 oklch(1 0 0 / 0.14), 0 26px 48px -20px oklch(0 0 0 / 0.8);
+  --tone-ink-l: 0.87;
+  --tone-mix: 24%;
+  --aurora-l: 0.5;
+  --aurora-o: 0.38;
 }
 
 @theme inline {
@@ -58,6 +83,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-2: var(--primary-2);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -81,16 +107,162 @@
 @layer base {
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground antialiased; font-feature-settings: "tnum" 1; }
+  ::selection { background: color-mix(in oklch, var(--primary) 28%, transparent); }
+}
+
+/* ---------- Background: soft drifting colour behind the glass ---------- */
+.aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--background); }
+.aurora i { position: absolute; border-radius: 50%; filter: blur(90px); opacity: var(--aurora-o); will-change: transform; animation: drift 32s ease-in-out infinite alternate; }
+.aurora i:nth-child(1) { width: 52vmax; height: 52vmax; left: -14vmax; top: -20vmax; background: oklch(var(--aurora-l) 0.14 165); }
+.aurora i:nth-child(2) { width: 46vmax; height: 46vmax; right: -12vmax; top: -16vmax; background: oklch(var(--aurora-l) 0.12 235); animation-duration: 38s; animation-delay: -8s; }
+.aurora i:nth-child(3) { width: 44vmax; height: 44vmax; left: 8vmax; bottom: -24vmax; background: oklch(var(--aurora-l) 0.11 300); animation-duration: 44s; animation-delay: -16s; }
+.aurora i:nth-child(4) { width: 38vmax; height: 38vmax; right: -6vmax; bottom: -18vmax; background: oklch(var(--aurora-l) 0.12 60); animation-duration: 36s; animation-delay: -4s; }
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(6vmax, 4vmax, 0) scale(1.15); }
+}
+
+@layer components {
+  /* ---------- Glass surfaces ---------- */
+  .glass, .glass-strong {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    backdrop-filter: blur(22px) saturate(1.7);
+  }
+  .glass-strong { background: var(--glass-strong); -webkit-backdrop-filter: blur(28px) saturate(1.9); backdrop-filter: blur(28px) saturate(1.9); }
+
+  /* Lifts towards the pointer; the glow takes the element's colour code when it has one. */
+  .lift { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease, background-color 0.25s ease, border-color 0.25s ease; }
+  .lift:hover, .lift:focus-within {
+    transform: translateY(-3px);
+    box-shadow: var(--glass-shadow-hover), 0 18px 40px -22px color-mix(in oklch, var(--tone, var(--primary)) 70%, transparent);
+    border-color: color-mix(in oklch, var(--tone, var(--primary)) 35%, var(--glass-border));
+  }
+  .lift:active { transform: translateY(-1px) scale(0.995); }
+
+  /* ---------- Colour coding: set a hue, then use the tone-* parts ---------- */
+  [class*="tone-"] {
+    --tone: oklch(0.66 0.17 var(--h, 165));
+    --tone-ink: oklch(var(--tone-ink-l) 0.12 var(--h, 165));
+    --tone-soft: color-mix(in oklch, var(--tone) var(--tone-mix), var(--card));
+  }
+  .tone-emerald { --h: 162; }
+  .tone-lime { --h: 132; }
+  .tone-teal { --h: 192; }
+  .tone-cyan { --h: 215; }
+  .tone-sky { --h: 240; }
+  .tone-indigo { --h: 272; }
+  .tone-violet { --h: 300; }
+  .tone-pink { --h: 350; }
+  .tone-rose { --h: 18; }
+  .tone-orange { --h: 48; }
+  .tone-amber { --h: 76; }
+  .tone-slate { --tone: oklch(0.6 0.03 258); --tone-ink: oklch(var(--tone-ink-l) 0.03 258); }
+  .tone-chip { background: var(--tone-soft); color: var(--tone-ink); border-color: color-mix(in oklch, var(--tone) 32%, transparent); }
+  .tone-text { color: var(--tone-ink); }
+  .tone-dot { background: var(--tone); box-shadow: 0 0 0 3px color-mix(in oklch, var(--tone) 22%, transparent); }
+  .tone-icon {
+    color: white;
+    background: linear-gradient(135deg, oklch(0.7 0.16 var(--h, 165)), oklch(0.52 0.17 calc(var(--h, 165) + 28)));
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.35), 0 8px 18px -8px color-mix(in oklch, var(--tone) 80%, transparent);
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .tone-slate.tone-icon, .tone-slate .tone-icon { background: linear-gradient(135deg, oklch(0.62 0.03 258), oklch(0.45 0.04 258)); }
+  .group:hover .tone-icon, .tone-icon:hover { transform: scale(1.08) rotate(-4deg); }
+  /* A coloured edge on the left of a card. */
+  .tone-bar { position: relative; overflow: hidden; }
+  .tone-bar::before {
+    content: ""; position: absolute; inset-block: 0; left: 0; width: 5px;
+    background: linear-gradient(180deg, oklch(0.74 0.16 var(--h, 165)), oklch(0.56 0.17 calc(var(--h, 165) + 28)));
+    transition: width 0.3s ease;
+  }
+  .tone-bar:hover::before { width: 8px; }
+  .tone-wash { background-image: linear-gradient(120deg, color-mix(in oklch, var(--tone) 12%, transparent), transparent 55%); }
+
+  /* ---------- Buttons ---------- */
+  .btn-primary {
+    position: relative; overflow: hidden; isolation: isolate;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3), 0 8px 20px -10px color-mix(in oklch, var(--primary) 85%, transparent);
+  }
+  .btn-primary::after {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(105deg, transparent 35%, oklch(1 0 0 / 0.35) 50%, transparent 65%);
+    transform: translateX(-120%);
+  }
+  .btn-primary:hover::after { transform: translateX(120%); transition: transform 0.7s ease; }
+  .btn-primary:hover { box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.35), 0 14px 28px -12px color-mix(in oklch, var(--primary) 90%, transparent); }
+
+  /* background-image, not the shorthand: the shorthand would reset background-clip. */
+  .text-gradient {
+    background-image: linear-gradient(100deg, var(--primary), var(--primary-2) 55%, oklch(0.55 0.17 290));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .dark .text-gradient { background-image: linear-gradient(100deg, var(--primary), var(--primary-2) 55%, oklch(0.8 0.12 290)); }
+
+  /* Icons that react when their button or row is hovered. */
+  .hover-nudge { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .group:hover .hover-nudge, a:hover > .hover-nudge, button:hover > .hover-nudge { transform: translateX(3px); }
+  .hover-spin { transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  button:hover > .hover-spin, .group:hover .hover-spin { transform: rotate(180deg); }
+
+  .live-dot { position: relative; display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: var(--tone, var(--success)); }
+  .live-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+  .shimmer { background-image: linear-gradient(100deg, transparent 30%, oklch(1 0 0 / 0.55) 50%, transparent 70%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+
+  details > summary { transition: background-color 0.2s ease; }
+  details[open] > :not(summary) { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
 
 @keyframes enter {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }
 }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ping {
+  75%, 100% { transform: scale(2.6); opacity: 0; }
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes pop {
+  0% { transform: scale(0.9); opacity: 0; }
+  60% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); }
+}
 @utility animate-enter {
   animation: enter 0.25s ease-out;
+}
+/* Staggered entrance: set --i to the item's position in its list. */
+@utility animate-rise {
+  animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+/* Opacity only: a transform here would capture fixed bars inside the page. */
+@keyframes fade {
+  from { opacity: 0; }
+}
+@utility animate-fade {
+  animation: fade 0.4s ease-out;
+}
+@utility animate-pop {
+  animation: pop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-strong { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .aurora i { display: none; }
 }

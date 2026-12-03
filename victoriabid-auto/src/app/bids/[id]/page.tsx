@@ -44,6 +44,7 @@ export default async function BidPage({ params }: { params: Promise<{ id: string
       score: t.score,
       decision: t.decision,
       categories: t.categories.map((c) => CATEGORIES[c].label),
+      categoryKeys: t.categories,
       extracted: t.extracted,
       breakdown: t.breakdown,
       documents: row.documents.map((d) => ({ id: d.id, kind: d.kind, fileName: d.fileName, uploaded: d.url === "upload" })),

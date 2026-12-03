@@ -29,7 +29,7 @@ export function ComplianceDocs({ docs }: { docs: Doc[] }) {
       </CardHeader>
       <CardContent className="space-y-4">
         {missing.length > 0 && <p className="text-sm text-muted-foreground">Not uploaded yet: {missing.map((k) => COMPLIANCE_DOC_KINDS[k]).join(", ")}.</p>}
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y overflow-hidden rounded-2xl border bg-card/40">
           {docs.map((d) => {
             const expired = d.expiresAt && new Date(d.expiresAt).getTime() < now;
             const soon = d.expiresAt && !expired && new Date(d.expiresAt).getTime() < now + 30 * 86_400_000;

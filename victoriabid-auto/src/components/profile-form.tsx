@@ -147,7 +147,7 @@ export function ProfileForm({ profile: p, sample }: { profile: Editable; sample:
       className="space-y-6"
     >
       {sample && (
-        <p className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+        <p className="glass tone-amber tone-wash rounded-2xl px-4 py-3 text-sm">
           These are <strong>sample values</strong>. Replace them with your own; generated letters state only what is written here.
         </p>
       )}
@@ -159,7 +159,7 @@ export function ProfileForm({ profile: p, sample }: { profile: Editable; sample:
       <CapabilitiesFields p={p} />
       <InsuranceFields p={p} />
 
-      <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t bg-background/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+      <div className="glass-strong sticky bottom-3 z-10 flex flex-wrap items-center justify-end gap-3 rounded-full px-4 py-2.5">
         <span role="status" aria-live="polite" className="text-sm">
           {result && !result.ok && <span className="text-destructive">{result.error}</span>}
           {result?.ok && <span className="text-muted-foreground">{result.message}</span>}

@@ -26,10 +26,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Company Profile & Rules" };
 
 const TABS = [
-  { key: "company", label: "Company & rules", icon: Building2 },
-  { key: "documents", label: "Documents", icon: FileCheck2 },
-  { key: "connections", label: "Connections", icon: PlugZap },
-  { key: "sources", label: "Sources & checks", icon: Radar },
+  { key: "company", label: "Company & rules", icon: Building2, tone: "tone-violet" },
+  { key: "documents", label: "Documents", icon: FileCheck2, tone: "tone-teal" },
+  { key: "connections", label: "Connections", icon: PlugZap, tone: "tone-sky" },
+  { key: "sources", label: "Sources & checks", icon: Radar, tone: "tone-orange" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
@@ -40,20 +40,20 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-6 pb-16">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Company Profile &amp; Rules</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Company Profile <span className="text-gradient">&amp; Rules</span></h1>
         <p className="mt-1 text-sm text-muted-foreground">Everything the system uses to find, score, price, write and send your bids.</p>
       </div>
-      <nav aria-label="Profile sections" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <ul className="flex min-w-max gap-1 border-b">
+      <nav aria-label="Profile sections" className="-mx-4 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
+        <ul className="glass flex w-max min-w-max gap-1 rounded-full p-1">
           {TABS.map((t) => (
             <li key={t.key}>
               <Link
                 href={t.key === "company" ? "/profile" : `/profile?tab=${t.key}`}
                 aria-current={tab === t.key ? "page" : undefined}
                 scroll={false}
-                className={cn("-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors", tab === t.key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
+                className={cn("group inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium transition-all duration-300", t.tone, tab === t.key ? "tone-chip border shadow-sm" : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground")}
               >
-                <t.icon className="size-4" aria-hidden /> {t.label}
+                <t.icon className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-110" aria-hidden /> {t.label}
               </Link>
             </li>
           ))}
@@ -110,7 +110,7 @@ async function SourcesTab() {
   return (
     <div className="space-y-4">
       <LiveCheck initial={live}>
-        <p className="max-w-2xl text-sm text-muted-foreground">Where tenders come from and whether each source worked on its last check. This page updates on its own while a check runs.</p>
+        <p className="max-w-2xl text-sm text-muted-foreground">This page updates on its own while a check runs.</p>
       </LiveCheck>
       <SourcesPanel
         sources={sources.map((s) => ({ key: s.key, name: s.name, kind: s.kind, url: s.url, enabled: s.enabled, notes: s.notes, lastRunAt: s.lastRunAt?.toISOString() ?? null, lastStatus: s.lastStatus, lastMessage: s.lastMessage, lastFound: s.lastFound, failingSince: s.failingSince?.toISOString() ?? null }))}

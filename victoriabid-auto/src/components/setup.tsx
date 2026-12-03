@@ -27,17 +27,17 @@ export function SetupChecklist({ items, sampleBids }: { items: ChecklistItem[]; 
   const done = steps.filter((i) => i.done).length;
   const next = steps.find((i) => !i.done && !i.skipped) ?? items[items.length - 1];
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="tone-violet tone-wash animate-rise p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="flex items-center gap-2 font-semibold"><Rocket className="size-4 text-primary" aria-hidden /> Finish setting up</h2>
+          <h2 className="group flex items-center gap-2.5 font-semibold"><span className="tone-icon grid size-8 place-items-center rounded-xl"><Rocket className="size-4" aria-hidden /></span> Finish setting up</h2>
           <p className="text-sm text-muted-foreground">
             {done} of {steps.length} done.{sampleBids > 0 ? ` The ${sampleBids} sample bids below are for practice and are cleared at the last step.` : ""}
           </p>
         </div>
         <div className="flex items-center gap-1">
           <Link href={stepHref(next.key)} className={buttonVariants({ size: "sm" })}>
-            {done === 0 ? "Start setup" : "Continue setup"} <ArrowRight aria-hidden />
+            {done === 0 ? "Start setup" : "Continue setup"} <ArrowRight className="hover-nudge" aria-hidden />
           </Link>
           <Button variant="ghost" size="icon" aria-label="Hide the setup checklist" disabled={pending} onClick={() => start(async () => void (await dismissSetupAction()))}>
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : <X aria-hidden />}
@@ -48,7 +48,7 @@ export function SetupChecklist({ items, sampleBids }: { items: ChecklistItem[]; 
       <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
         {steps.map((i) => (
           <li key={i.key}>
-            <Link href={stepHref(i.key)} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-accent/60">
+            <Link href={stepHref(i.key)} className="flex items-center gap-2 rounded-full px-2 py-1 transition-all duration-200 hover:translate-x-1 hover:bg-foreground/[0.06]">
               <StepIcon item={i} />
               <span className={cn(i.done && "text-muted-foreground")}>{i.title}</span>
               {i.optional && !i.done && <span className="text-xs text-muted-foreground">optional</span>}
@@ -69,7 +69,7 @@ export function SetupStepper({ items, current }: { items: ChecklistItem[]; curre
           <Link
             href={stepHref(i.key)}
             aria-current={i.key === current ? "step" : undefined}
-            className={cn("flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors", i.key === current ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:bg-accent/50 hover:text-foreground")}
+            className={cn("flex items-center gap-3 rounded-full px-3 py-2 text-sm transition-all duration-200", i.key === current ? "glass font-medium text-foreground" : "text-muted-foreground hover:translate-x-1 hover:bg-foreground/[0.05] hover:text-foreground")}
           >
             <span className="grid size-5 place-items-center">{i.done || i.skipped ? <StepIcon item={i} /> : <span className="text-xs tabular-nums">{n + 1}</span>}</span>
             <span className="min-w-0">{i.title}{i.optional && <span className="ml-1 text-xs font-normal text-muted-foreground">(optional)</span>}</span>
@@ -117,7 +117,7 @@ export function StepForm({ step, next, back, children }: { step: SetupStepKey; n
 
 function StepBar({ back, pending, message, children }: { back: string | null; pending?: boolean; message?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t bg-background/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+    <div className="glass-strong sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-full px-3 py-2.5">
       {back ? (
         <Link href={back} className={buttonVariants({ variant: "ghost" })} aria-disabled={pending}><ArrowLeft aria-hidden /> Back</Link>
       ) : <span />}

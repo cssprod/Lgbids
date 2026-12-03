@@ -4,7 +4,7 @@
   "description": "Groundskeeping and landscaping bids for Greater Victoria, prepared for your approval.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8f8f5",
-  "theme_color": "#2f6b4a",
+  "background_color": "#eef4fb",
+  "theme_color": "#0f8a6d",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

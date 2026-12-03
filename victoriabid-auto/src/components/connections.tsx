@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import type { Section } from "@/lib/connections";
 import type { EnvKey, SettingsView } from "@/lib/settings";
+import { cn } from "@/lib/utils";
 
 type Provider = "gmail" | "fastmail" | "other";
 const PROVIDERS: { key: Provider; label: string; imap: string; smtp: string }[] = [
@@ -67,6 +68,8 @@ function Result({ result }: { result: ActionResult | null }) {
  * values typed in (before saving), and Remove. In the setup guide, `next`
  * moves on after a successful save.
  */
+const SECTION_TONE: Record<Section, string> = { mailbox: "tone-sky", sending: "tone-emerald", notices: "tone-amber", schedule: "tone-violet", ai: "tone-pink" };
+
 function SectionForm({ section, view, title, description, icon: Icon, connected, test, children, next, setupStep, removable = true, footer }: {
   section: Section;
   view: SettingsView;
@@ -103,11 +106,11 @@ function SectionForm({ section, view, title, description, icon: Icon, connected,
       }
     });
   return (
-    <Card id={section} className="scroll-mt-20">
+    <Card id={section} className={cn("group scroll-mt-24", SECTION_TONE[section])}>
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-base"><Icon className="size-4 text-muted-foreground" aria-hidden /> {title}</CardTitle>
-          {connected !== undefined && <Badge variant={connected ? "success" : "outline"}>{connected ? "Connected" : "Not set up"}</Badge>}
+          <CardTitle className="flex items-center gap-3 text-base"><span className="tone-icon grid size-9 place-items-center rounded-xl"><Icon className="size-4" aria-hidden /></span> {title}</CardTitle>
+          {connected !== undefined && <Badge variant={connected ? "success" : "outline"}>{connected && <span className="live-dot tone-emerald" aria-hidden />}{connected ? "Connected" : "Not set up"}</Badge>}
         </div>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
@@ -341,7 +344,7 @@ export function AiSettings({ view }: { view: SettingsView }) {
 /** Shown above Connections when the app has no password. */
 export function NoPasswordNote() {
   return (
-    <p className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+    <p className="glass tone-amber tone-wash flex gap-2 rounded-2xl px-4 py-3 text-sm">
       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
       <span>This app has no password, so anyone who can open it can change these settings. That is fine while it only runs on this computer (the default). Set <code className="rounded bg-muted px-1 text-xs">APP_PASSWORD</code> before putting it on a server or opening it to other devices.</span>
     </p>
