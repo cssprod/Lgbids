@@ -43,6 +43,8 @@ export interface NoticeFacts {
   insuranceMentioned: boolean;
   worksafe: boolean;
   businessLicence: boolean;
+  /** The buyer wants a list of the equipment the work will use. */
+  equipmentList: boolean;
   formsRequired: boolean;
   referencesRequired: number;
   securityClearance: boolean;
@@ -224,6 +226,7 @@ export function extractFacts(text: string, opts: ParseOptions & { hints?: Submis
     insuranceMentioned: insurance.mentioned,
     worksafe: /\bworksafe ?bc\b|\bworkers'? compensation\b|\bWCB\b|\bclearance letter\b/i.test(flat),
     businessLicence: /\b(?:business|municipal|inter-?municipal) licen[cs]e\b/i.test(flat),
+    equipmentList: /\b(?:list|inventory|schedule|description) of (?:the )?(?:\w+ ){0,2}equipment\b|\bequipment (?:list|inventory|schedule)\b/i.test(flat),
     formsRequired:
       /\b(?:tender|bid|proposal|quotation|quote|submission|response|price|pricing|offer) forms?\b|\bform of (?:tender|proposal|quotation|offer)\b|\bschedule of (?:prices|quantities)\b|\b(?:appendix|appendices|schedule|attachment)s? [A-Z0-9]{1,3}\b[^.]{0,60}\b(?:must|shall|complete|sign|submit|return)|\bcomplete(?:d)? and sign(?:ed)?\b|\breceipt confirmation form\b|\backnowledg\w+ (?:of )?(?:all )?addend/i.test(
         flat,
@@ -271,6 +274,14 @@ export function buildRequirements(facts: NoticeFacts, profile: Profile, opts: { 
   }
   if (facts.businessLicence) {
     out.push({ key: 'business_licence', label: 'Business licence', detail: '', met: profile.businessLicence ? true : null });
+  }
+  if (facts.equipmentList) {
+    out.push({
+      key: 'equipment_list',
+      label: 'Equipment list',
+      detail: profile.equipment ? 'Taken from the Equipment section of your profile' : 'Add your equipment to the company profile',
+      met: profile.equipment ? true : null,
+    });
   }
   for (const cert of facts.certifications) {
     out.push({ key: 'certification', label: cert.label, detail: '', met: profile.credentials[cert.key] ? true : false });

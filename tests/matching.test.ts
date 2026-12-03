@@ -4,7 +4,7 @@ import { analyse, type AnalyseInput } from '../src/server/matching/analyse.js';
 import { assessArea, defaultRegion, mightBeLocal, organizationKey } from '../src/server/matching/geo.js';
 import { detectNoticeType, extractReference, referenceKey, titleKey } from '../src/server/matching/notice.js';
 import { assessRelevance, BORDERLINE_AT, mightBeRelevant, RELEVANT_AT } from '../src/server/matching/relevance.js';
-import { detectSubmission, extractFacts } from '../src/server/matching/requirements.js';
+import { buildRequirements, detectSubmission, extractFacts } from '../src/server/matching/requirements.js';
 
 const region = defaultRegion();
 const now = new Date('2026-06-15T20:00:00Z');
@@ -306,6 +306,15 @@ describe('extractFacts', () => {
     expect(f.bidBond).toBe(true);
     expect(f.performanceBond).toBe(true);
     expect(f.pricing).toBe('lump_sum');
+  });
+
+  it('notices when an equipment list is asked for', () => {
+    expect(extractFacts('Proponents shall provide a list of the major equipment to be used on site.', { zone, now }).equipmentList).toBe(true);
+    expect(extractFacts('Include an equipment list with your submission.', { zone, now }).equipmentList).toBe(true);
+    expect(extractFacts('The contractor supplies all labour and equipment.', { zone, now }).equipmentList).toBe(false);
+    const p = profileSchema.parse({ equipment: 'Two 60-inch zero-turn mowers' });
+    const req = buildRequirements(extractFacts('Submit an equipment list.', { zone, now }), p, { now, zone }).find((r) => r.key === 'equipment_list');
+    expect(req?.met).toBe(true);
   });
 
   it('treats an optional site visit as optional', () => {

@@ -23,7 +23,7 @@ Node >= 22.13, TypeScript (ESM, `.js` import suffixes), Fastify 5, built-in `nod
 - Activity is not in the menu (it is a log, not part of the find → qualify → apply flow); it is linked from Today's "Last check".
 - Beta scope (2026-11-17, user decision): the UI hides fully automatic mode (shown only if the saved mode is already `auto`, so the user can switch away), offers no "Add a source"/"Edit" on Sources (on/off, Test, health only; user-added sources can still be deleted), and folds bid types, keywords, site-reading options and the service-area lists into collapsed "Advanced" sections. Server/API support for all of these stays, with its tests.
 
-## Done (254 tests passing; demo verified in a browser)
+## Done (255 tests passing; demo verified in a browser)
 - Everything in docs/PLAN.md phases 1–3. App builds, runs, and works end to end in demo mode.
 - UI design & usability pass (docs/PLAN.md, phases A–F): tokens, icons, nav badges, redesigned pages; verified in the browser (light/dark, 1280/390, keyboard, golden paths).
 - UI pass 2 (docs/PLAN.md, phases 1–6): first-run steps leading to the alert inbox, new-since-last-visit, filters, quick decisions with Undo toasts, per-bid calendar, application autosave/step bar/preview, Help + glossary + score reasons, theme choice, skeletons, lazy loading, compressed/cached assets. axe 0 violations; Lighthouse mobile 94–96 / 100 / 100.
@@ -37,6 +37,7 @@ Node >= 22.13, TypeScript (ESM, `.js` import suffixes), Fastify 5, built-in `nod
 - `src/server/sources/` — types.ts, extract.ts (extractListing, extractDetail, parseFeed, labelledFields), connectors (canadabuysCsv, canadabuysSearch, bonfire, web = rss + htmlList), registry.ts (DEFAULT_SOURCES, connectorFor, listSource).
 - `src/server/demo/` — fixtures.ts + server.ts: invented sample sites (all e-mails `.example`), dates relative to now.
 - Tests: tests/dates, matching, connectors.
+- Requirements also detect a requested equipment list (`equipment_list`, met from profile.equipment), added 2026-12-03 after comparing against a public guide to grounds-maintenance tenders.
 
 ## Remaining work
 See docs/PLAN.md (phases 1–5). Older list below is superseded.

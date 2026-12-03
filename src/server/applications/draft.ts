@@ -69,6 +69,7 @@ function checklistRow(req: Requirement): Omit<ChecklistItem, 'key'> | null {
     case 'insurance':
     case 'worksafe':
     case 'business_licence':
+    case 'equipment_list':
     case 'certification':
     case 'references':
       return { label: req.label, detail: req.detail, done: req.met === true, required: false };

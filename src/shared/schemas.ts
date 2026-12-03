@@ -359,6 +359,7 @@ export interface Requirement {
     | 'insurance'
     | 'worksafe'
     | 'business_licence'
+    | 'equipment_list'
     | 'certification'
     | 'forms'
     | 'pricing'
