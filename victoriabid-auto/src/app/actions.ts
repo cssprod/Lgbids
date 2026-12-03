@@ -203,3 +203,10 @@ export async function deleteComplianceDocAction(id: string): Promise<ActionResul
     revalidatePath("/profile");
   });
 }
+
+export async function sendTestEmailAction(): Promise<ActionResult> {
+  return attempt(async () => {
+    const { sendTestNotice } = await import("@/lib/notify");
+    return sendTestNotice();
+  });
+}

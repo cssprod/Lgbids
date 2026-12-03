@@ -1,0 +1,154 @@
+import nodemailer from "nodemailer";
+import { formatLocal } from "./dates";
+import { prisma } from "./db";
+import { smtpConfigured } from "./email";
+import { tenderView } from "./packages";
+import { getProfile, isSampleProfile } from "./profile";
+
+/**
+ * "Autonomous until final approval" only works if you hear when approval is
+ * needed. After each check this e-mails one digest: new packages to approve,
+ * bids closing soon that are not approved, approved bids not yet submitted,
+ * and mandatory site meetings coming up. Each notice is sent once per tender.
+ * Nothing is ever sent to a buyer from here.
+ */
+
+export type NoticeKind = "ready" | "closing_soon" | "not_submitted" | "site_meeting";
+
+export interface NoticeCandidate {
+  tenderId: string;
+  title: string;
+  buyer: string;
+  referenceNo: string | null;
+  closingAt: Date | null;
+  tenderStatus: string;
+  packageStatus: string | null;
+  submission: string | null;
+  siteVisit: { at: string | null; mandatory: boolean; location: string | null };
+  score: number | null;
+}
+
+export interface Notice {
+  kind: NoticeKind;
+  tender: NoticeCandidate;
+  when: Date | null;
+}
+
+const HOUR = 3_600_000;
+export const WINDOWS = { closingSoonHours: 72, notSubmittedHours: 48, siteMeetingHours: 72 };
+const WAITING_TO_SUBMIT = ["email_queued", "ready_to_upload", "ready_hardcopy"];
+
+const within = (at: Date | null, now: Date, hours: number) => !!at && at.getTime() > now.getTime() && at.getTime() - now.getTime() <= hours * HOUR;
+
+/** Pure: which notices are due, given what has already been sent ("tenderId:kind"). */
+export function selectNotices(candidates: NoticeCandidate[], alreadySent: Set<string>, now: Date): Notice[] {
+  const out: Notice[] = [];
+  const add = (kind: NoticeKind, tender: NoticeCandidate, when: Date | null) => {
+    if (!alreadySent.has(`${tender.tenderId}:${kind}`)) out.push({ kind, tender, when });
+  };
+  for (const t of candidates) {
+    if (t.closingAt && t.closingAt.getTime() <= now.getTime()) continue;
+    const draft = t.tenderStatus === "drafted" && t.packageStatus === "draft";
+    const approved = t.packageStatus === "approved";
+    if (draft) add("ready", t, t.closingAt);
+    if (draft && within(t.closingAt, now, WINDOWS.closingSoonHours)) add("closing_soon", t, t.closingAt);
+    if (approved && WAITING_TO_SUBMIT.includes(t.submission ?? "") && within(t.closingAt, now, WINDOWS.notSubmittedHours)) add("not_submitted", t, t.closingAt);
+    const meeting = t.siteVisit.at ? new Date(t.siteVisit.at) : null;
+    if ((draft || approved) && t.siteVisit.mandatory && within(meeting, now, WINDOWS.siteMeetingHours)) add("site_meeting", t, meeting);
+  }
+  return out;
+}
+
+const SECTIONS: { kind: NoticeKind; heading: string; line: (n: Notice) => string }[] = [
+  { kind: "closing_soon", heading: "Closing soon, not approved yet", line: (n) => `closes ${formatLocal(n.when)}` },
+  { kind: "site_meeting", heading: "Mandatory site meetings coming up", line: (n) => `meeting ${formatLocal(n.when)}${n.tender.siteVisit.location ? ` at ${n.tender.siteVisit.location}` : ""}` },
+  { kind: "not_submitted", heading: "Approved but not submitted yet", line: (n) => `closes ${formatLocal(n.when)}; upload or send it, then mark it submitted` },
+  { kind: "ready", heading: "New bid packages ready for your approval", line: (n) => `score ${n.tender.score ?? "–"}, closes ${formatLocal(n.when)}` },
+];
+
+function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** Pure: the digest e-mail for a set of notices. */
+export function buildDigest(notices: Notice[], appUrl: string | null): { subject: string; text: string } {
+  const count = (k: NoticeKind) => notices.filter((n) => n.kind === k).length;
+  const parts = [
+    count("ready") && plural(count("ready"), "bid ready to approve", "bids ready to approve"),
+    count("closing_soon") && plural(count("closing_soon"), "closing soon", "closing soon"),
+    count("site_meeting") && plural(count("site_meeting"), "site meeting", "site meetings"),
+    count("not_submitted") && plural(count("not_submitted"), "approved bid not submitted", "approved bids not submitted"),
+  ].filter(Boolean);
+  const lines: string[] = [];
+  for (const s of SECTIONS) {
+    const items = notices.filter((n) => n.kind === s.kind).sort((a, b) => (a.when?.getTime() ?? Infinity) - (b.when?.getTime() ?? Infinity));
+    if (!items.length) continue;
+    lines.push(s.heading.toUpperCase(), "");
+    for (const n of items) {
+      const ref = n.tender.referenceNo ? ` (${n.tender.referenceNo})` : "";
+      lines.push(`- ${n.tender.title}${ref}`, `  ${n.tender.buyer}; ${s.line(n)}`);
+      if (appUrl) lines.push(`  ${appUrl.replace(/\/$/, "")}/bids/${n.tender.tenderId}`);
+    }
+    lines.push("");
+  }
+  lines.push(appUrl ? `Open the approval queue: ${appUrl.replace(/\/$/, "")}/` : "Open VictoriaBid Auto to review and approve.", "", "Nothing has been sent to any buyer. Bids go out only when you approve them.");
+  return { subject: `VictoriaBid Auto: ${parts.join(", ")}`, text: lines.join("\n") };
+}
+
+/** Where notices go: NOTIFY_EMAIL, else the profile e-mail. Null while the profile is still the sample. */
+export async function noticeRecipient(): Promise<string | null> {
+  if (process.env.NOTIFY_EMAIL) return process.env.NOTIFY_EMAIL;
+  const profile = await getProfile();
+  return profile.email && !isSampleProfile(profile) ? profile.email : null;
+}
+
+export function noticesEnabled() {
+  return smtpConfigured() && process.env.NOTIFY !== "off";
+}
+
+async function mail(to: string, subject: string, text: string) {
+  const profile = await getProfile();
+  const transport = nodemailer.createTransport(process.env.SMTP_URL);
+  await transport.sendMail({ from: process.env.SMTP_FROM ?? `VictoriaBid Auto <${profile.email}>`, to, subject, text });
+}
+
+/** Called after every check. Never throws: a failed digest is retried next time. */
+export async function sendDigest(now = new Date()): Promise<string> {
+  try {
+    if (!noticesEnabled()) return "E-mail notices off (no SMTP_URL, or NOTIFY=off).";
+    const to = await noticeRecipient();
+    if (!to) return "E-mail notices waiting for your own e-mail address in the profile.";
+    const rows = await prisma.tender.findMany({
+      where: { isSample: false, status: { in: ["drafted", "approved"] } },
+      include: { bidPackage: true },
+    });
+    const candidates: NoticeCandidate[] = rows.map((r) => {
+      const t = tenderView(r);
+      return {
+        tenderId: r.id, title: r.title, buyer: r.buyer, referenceNo: r.referenceNo || null, closingAt: r.closingAt, tenderStatus: r.status,
+        packageStatus: r.bidPackage?.status ?? null, submission: r.bidPackage?.submission ?? null, siteVisit: t.extracted.siteVisit, score: r.score,
+      };
+    });
+    const sent = await prisma.notice.findMany({ where: { tenderId: { in: rows.map((r) => r.id) } }, select: { tenderId: true, kind: true } });
+    const due = selectNotices(candidates, new Set(sent.map((s) => `${s.tenderId}:${s.kind}`)), now);
+    if (!due.length) return "No new notices to send.";
+    const { subject, text } = buildDigest(due, process.env.APP_URL ?? null);
+    await mail(to, subject, text);
+    // Recorded only after the e-mail went out, so a failed send is tried again next check.
+    for (const n of due) {
+      await prisma.notice.upsert({ where: { tenderId_kind: { tenderId: n.tender.tenderId, kind: n.kind } }, create: { tenderId: n.tender.tenderId, kind: n.kind }, update: {} });
+    }
+    return `Sent a notice e-mail (${due.length} item(s)) to ${to}.`;
+  } catch (error) {
+    return `Could not send the notice e-mail: ${error instanceof Error ? error.message : String(error)}`;
+  }
+}
+
+/** Profile page "Send test e-mail". */
+export async function sendTestNotice(): Promise<string> {
+  if (!smtpConfigured()) throw new Error("E-mail sending is not set up. Set SMTP_URL (see README) and restart.");
+  const to = await noticeRecipient();
+  if (!to) throw new Error("Enter your own e-mail address in the profile first (it is still the sample address).");
+  await mail(to, "VictoriaBid Auto: test e-mail", "This is a test from VictoriaBid Auto.\n\nBid notices (packages ready to approve, deadlines, site meetings) will arrive at this address.");
+  return `Test e-mail sent to ${to}.`;
+}

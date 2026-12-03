@@ -4,6 +4,7 @@ import { ALERTS_DIR } from "@/lib/connectors/alerts";
 import { prisma } from "@/lib/db";
 import { smtpConfigured } from "@/lib/email";
 import { mailboxConfig } from "@/lib/connectors/mailbox";
+import { noticeRecipient, noticesEnabled } from "@/lib/notify";
 import { ensureSources } from "@/lib/pipeline";
 import { getProfile, isSampleProfile } from "@/lib/profile";
 import { scheduleDescription } from "@/lib/scheduler";
@@ -39,6 +40,7 @@ export default async function ProfilePage() {
         ai={aiEnabled()}
         smtp={smtpConfigured()}
         mailbox={mailboxLabel()}
+        notify={await noticeStatus()}
       />
     </div>
   );
@@ -52,4 +54,11 @@ function mailboxLabel(): string | null {
   } catch (error) {
     return error instanceof Error ? error.message : "IMAP_URL could not be read.";
   }
+}
+
+async function noticeStatus(): Promise<string> {
+  if (!smtpConfigured()) return "Notice e-mails off: set SMTP_URL to be told when bids need you.";
+  if (process.env.NOTIFY === "off") return "Notice e-mails turned off (NOTIFY=off).";
+  const to = await noticeRecipient();
+  return noticesEnabled() && to ? `Notices (ready to approve, deadlines, site meetings) go to ${to}.` : "Notices start once your own e-mail address is in the profile.";
 }

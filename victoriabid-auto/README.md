@@ -84,6 +84,17 @@ Without a mailbox, save alert e-mails as `.eml` files into `alerts-inbox/` (or s
 
 VictoriaBid Auto never logs into portals, never works around robots.txt or bot checks, and never uploads to a portal for you. Portal and hard-copy bids are approved into a ready-to-upload package with step-by-step instructions.
 
+## Being told when it needs you
+
+With `SMTP_URL` set, every check ends with at most one notice e-mail to you (the profile e-mail, or `NOTIFY_EMAIL`), listing only what is new since the last one:
+
+- new bid packages ready for your approval;
+- bids closing within 72 hours that you have not approved;
+- approved bids not yet submitted, 48 hours before closing (portal and hard-copy bids, and e-mail bids not sent);
+- mandatory site meetings in the next 72 hours.
+
+Each notice is sent once per bid. Nothing goes out while the profile still has the sample address, and sample tenders are never included. Set `APP_URL` to put a link to each bid in the e-mail, or `NOTIFY=off` to stop them. *Send test e-mail* on the Profile page checks the set-up. These e-mails go only to you; nothing is sent to a buyer until you approve.
+
 ## Run on a server
 
 With no password the app is open to anyone who can reach it, so it listens on `127.0.0.1` only. To use it from other devices or host it, set `APP_PASSWORD`: every page, download and action then needs a sign-in (30-day cookie; changing the password signs everyone out).

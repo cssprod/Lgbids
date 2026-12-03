@@ -2,8 +2,8 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bot, Clock, FolderInput, Mail, PlugZap } from "lucide-react";
-import { testSourceAction, toggleSourceAction } from "@/app/actions";
+import { Bell, Bot, Clock, FolderInput, Mail, PlugZap, Send } from "lucide-react";
+import { sendTestEmailAction, testSourceAction, toggleSourceAction } from "@/app/actions";
 import { ActionButton } from "@/components/action-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,7 +24,7 @@ const KIND: Record<string, string> = { sample: "Sample data", rss: "RSS feed", h
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-CA", { timeZone: "America/Vancouver", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "never");
 
-export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp, mailbox }: { sources: Source[]; runs: Run[]; alertsDir: string; schedule: string; ai: boolean; smtp: boolean; mailbox: string | null }) {
+export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp, mailbox, notify }: { sources: Source[]; runs: Run[]; alertsDir: string; schedule: string; ai: boolean; smtp: boolean; mailbox: string | null; notify: string }) {
   const router = useRouter();
   const [, start] = useTransition();
   return (
@@ -40,6 +40,14 @@ export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp, mai
             <p className="flex gap-2"><FolderInput className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> <span>{mailbox ? <>Alert e-mails are read from {mailbox} (read-only). </> : "No alert mailbox set up (IMAP_URL); "}{mailbox ? "Saved" : "save"} .eml files can also go in <code className="break-all rounded bg-muted px-1 text-xs">{alertsDir}</code></span></p>
             <p className="flex gap-2"><Bot className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> {ai ? "AI document reader on (Claude API)." : "Rule-based document reader (AI reader off)."}</p>
             <p className="flex gap-2"><Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> {smtp ? "E-mail sending is set up." : "E-mail sending not set up; e-mail bids are downloaded and sent by you."}</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm">
+            <p className="flex gap-2"><Bell className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> {notify}</p>
+            {smtp && (
+              <ActionButton action={sendTestEmailAction} variant="outline" size="sm" pendingLabel="Sending…">
+                <Send aria-hidden /> Send test e-mail
+              </ActionButton>
+            )}
           </div>
           <ul className="divide-y rounded-lg border">
             {sources.map((s) => {

@@ -175,3 +175,13 @@ model AppState {
   value     String
   updatedAt DateTime @updatedAt
 }
+
+/// One e-mail notice sent about a tender ("ready", "closing_soon", "not_submitted", "site_meeting"), so each goes out once.
+model Notice {
+  id       String   @id @default(cuid())
+  tenderId String
+  kind     String
+  sentAt   DateTime @default(now())
+
+  @@unique([tenderId, kind])
+}

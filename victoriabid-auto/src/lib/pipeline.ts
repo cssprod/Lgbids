@@ -3,6 +3,7 @@ import type { Tender } from "@/generated/prisma/client";
 import { aiExtract } from "./ai/extract";
 import type { AlertItem } from "./connectors/alerts";
 import { collectAlerts } from "./connectors/intake";
+import { sendDigest } from "./notify";
 import type { MailboxPosition } from "./connectors/mailbox";
 import { connectorFor, DEFAULT_SOURCES } from "./connectors/registry";
 import { prisma } from "./db";
@@ -214,6 +215,7 @@ export async function runIngest(trigger: "schedule" | "manual" | "startup" = "ma
 
     const expired = await prisma.tender.updateMany({ where: { closingAt: { lt: now }, status: { in: ["new", "ranked", "drafted"] } }, data: { status: "expired" } });
     if (expired.count) log.push(`${expired.count} tender(s) passed their closing date and left the queue.`);
+    log.push(await sendDigest());
 
     await prisma.ingestRun.update({ where: { id: run.id }, data: { finishedAt: new Date(), status: failures ? "partial" : "ok", found, added, drafted, log: log.join("\n") } });
     return { skipped: false as const, found, added, drafted };
