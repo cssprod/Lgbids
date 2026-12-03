@@ -23,6 +23,15 @@ Node >= 22.13, TypeScript (ESM, `.js` import suffixes), Fastify 5, built-in `nod
 - Activity is not in the menu (it is a log, not part of the find → qualify → apply flow); it is linked from Today's "Last check".
 - Beta scope (2026-11-17, user decision): the UI hides fully automatic mode (shown only if the saved mode is already `auto`, so the user can switch away), offers no "Add a source"/"Edit" on Sources (on/off, Test, health only; user-added sources can still be deleted), and folds bid types, keywords, site-reading options and the service-area lists into collapsed "Advanced" sections. Server/API support for all of these stays, with its tests.
 
+## VictoriaBid Auto (2026-12-03, user request: redesign as an automated bid system)
+New standalone app in `victoriabid-auto/` (Next.js 16 App Router, Tailwind 4, shadcn-style components, Prisma 7 + SQLite via better-sqlite3 adapter, pdf-lib, jszip, node-cron). The original Fastify app at the repo root is untouched until the user decides to replace it.
+- Run: `cd victoriabid-auto && npm install && npx prisma db push && npm run dev`. Scheduler starts from `src/instrumentation.ts`; first run fills the queue with labelled sample tenders and a sample profile (`.example` e-mail).
+- Three views only: Approval Queue `/`, Bid Package Inspector `/bids/[id]`, Company Profile & Rules `/profile` (sources health + Test live there).
+- Engine in `src/lib` (extract, keywords, scoring, pricing, letter, compliance, pipeline, output, approve). Single human gate: approve locks the package; e-mail bids send only if SMTP_URL is set and the person ticks "send now"; portal/hard-copy bids become a ZIP with instructions.
+- Same rules carried over: never work around robots.txt / bot checks (BC Bid, Bonfire, CivicInfo come in as alert .eml files in `alerts-inbox/`), no portal logins, letters state only profile facts. AI reader is optional (AI_EXTRACTION=1 + ANTHROPIC_API_KEY), default is rule-based.
+- Prisma generator uses `importFileExtension = ""` (Turbopack could not resolve the generated `./enums.js`).
+- Tests: `npm test` (19 engine tests). Verified in a browser: queue, inspector edit → reprice, approve dialog, PDF/ZIP downloads, profile, mobile 390px no overflow.
+
 ## Done (254 tests passing; demo verified in a browser)
 - Everything in docs/PLAN.md phases 1–3. App builds, runs, and works end to end in demo mode.
 - UI design & usability pass (docs/PLAN.md, phases A–F): tokens, icons, nav badges, redesigned pages; verified in the browser (light/dark, 1280/390, keyboard, golden paths).

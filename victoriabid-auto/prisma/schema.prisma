@@ -1,0 +1,170 @@
+// VictoriaBid Auto — database schema (SQLite by default).
+// JSON-shaped fields are stored as text and validated with zod in src/lib/types.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  // Extensionless imports resolve in Next.js (Turbopack), tsx and tsc alike.
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// The contractor. Exactly one row (id = 1).
+model CompanyProfile {
+  id                   Int      @id @default(1)
+  companyName          String   @default("")
+  contactName          String   @default("")
+  contactTitle         String   @default("")
+  email                String   @default("")
+  phone                String   @default("")
+  address              String   @default("")
+  website              String   @default("")
+  yardLocality         String   @default("saanich")
+  yearsInBusiness      Int?
+  worksafeAccount      String   @default("")
+  gstNumber            String   @default("")
+  /// Hourly cost of one crew member, all-in (wages + burden), CAD.
+  labourRate           Float    @default(42)
+  /// Hourly cost of a working crew lead, CAD.
+  leadRate             Float    @default(52)
+  /// Equipment overhead per crew-hour (mowers, trucks, trailers, fuel), CAD.
+  equipmentRate        Float    @default(28)
+  /// Company overhead added on top of direct cost, percent.
+  overheadPct          Float    @default(12)
+  /// Target profit margin on the bid price, percent.
+  targetMarginPct      Float    @default(22)
+  /// Yearly price increase on multi-year contracts, percent.
+  annualEscalationPct  Float    @default(3)
+  maxCrewSize          Int      @default(4)
+  serviceRadiusKm      Float    @default(45)
+  maxDriveMinutes      Float    @default(50)
+  /// Bids scoring at or above this get a draft package automatically.
+  scoreThreshold       Int      @default(70)
+  cglCoverageMillions  Float    @default(5)
+  hasWorksafeClearance Boolean  @default(true)
+  certifications       String   @default("[]") // string[] keys, see CERTIFICATIONS
+  equipment            String   @default("[]") // string[] keys, see EQUIPMENT
+  services             String   @default("[]") // string[] category keys
+  safetyRecord         String   @default("")
+  environmentalPolicy  String   @default("")
+  referencesText       String   @default("")
+  updatedAt            DateTime @updatedAt
+}
+
+/// A place bids come from, with its last health check.
+model Source {
+  key         String    @id
+  name        String
+  kind        String // sample | rss | html | civicinfo | alerts
+  url         String    @default("")
+  buyers      String    @default("[]") // buyer names this source covers (string[])
+  enabled     Boolean   @default(true)
+  notes       String    @default("")
+  lastRunAt   DateTime?
+  lastStatus  String    @default("never") // never | ok | empty | blocked | error
+  lastMessage String    @default("")
+  lastFound   Int       @default(0)
+  tenders     Tender[]
+}
+
+/// One solicitation (ITT, RFP, RFQ...) after ingestion, extraction and scoring.
+model Tender {
+  id                 String       @id @default(cuid())
+  sourceKey          String
+  source             Source       @relation(fields: [sourceKey], references: [key])
+  externalId         String
+  referenceNo        String       @default("")
+  title              String
+  buyer              String
+  locality           String       @default("") // key from LOCALITIES
+  siteAddress        String       @default("")
+  description        String       @default("")
+  url                String       @default("")
+  publishedAt        DateTime?
+  closingAt          DateTime?
+  siteVisitAt        DateTime?
+  siteVisitMandatory Boolean      @default(false)
+  submissionMethod   String       @default("unknown") // email | bonfire | bcbid | portal | hardcopy | unknown
+  submissionEmail    String       @default("")
+  termMonths         Int?
+  estimatedValue     Float?
+  categories         String       @default("[]") // category keys
+  classificationCodes String      @default("[]") // CPV / UNSPSC codes found
+  extracted          String       @default("{}") // ExtractedRfp JSON
+  rawText            String       @default("")
+  contentHash        String       @default("")
+  isSample           Boolean      @default(false)
+  status             String       @default("new") // new | ranked | drafted | approved | passed | expired | filtered
+  score              Int?
+  decision           String       @default("pending") // go | review | nogo | pending
+  scoreBreakdown     String       @default("{}") // ScoreResult JSON
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  documents          TenderDocument[]
+  bidPackage         BidPackage?
+
+  @@unique([sourceKey, externalId])
+  @@index([status, score])
+}
+
+/// RFP / addendum text attached to a tender.
+model TenderDocument {
+  id        String   @id @default(cuid())
+  tenderId  String
+  tender    Tender   @relation(fields: [tenderId], references: [id], onDelete: Cascade)
+  kind      String   @default("rfp") // rfp | addendum | drawing | form
+  fileName  String
+  url       String   @default("")
+  text      String   @default("")
+  createdAt DateTime @default(now())
+}
+
+/// The auto-prepared response to one tender. Editable until approved, then locked.
+model BidPackage {
+  id                  String    @id @default(cuid())
+  tenderId            String    @unique
+  tender              Tender    @relation(fields: [tenderId], references: [id], onDelete: Cascade)
+  status              String    @default("draft") // draft | approved | archived
+  pricing             String    @default("{}") // PricingSheet JSON
+  totalPrice          Float     @default(0)
+  totalCost           Float     @default(0)
+  marginPct           Float     @default(0)
+  letter              String    @default("")
+  letterEdited        Boolean   @default(false)
+  pricingEdited       Boolean   @default(false)
+  compliance          String    @default("[]") // ComplianceItem[] JSON
+  acknowledgedAddenda String    @default("[]") // addendum numbers the user confirmed
+  submission          String    @default("none") // none | email_queued | email_sent | ready_to_upload | ready_hardcopy
+  submissionNote      String    @default("")
+  lockedSnapshot      String    @default("") // frozen JSON at approval
+  approvedAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+/// Master compliance PDFs attached to every package.
+model ComplianceDoc {
+  id         String    @id @default(cuid())
+  kind       String // worksafe | insurance | equipment | references | pesticide | other
+  fileName   String
+  mimeType   String    @default("application/pdf")
+  data       Bytes
+  expiresAt  DateTime?
+  uploadedAt DateTime  @default(now())
+}
+
+/// One run of the ingestion worker.
+model IngestRun {
+  id         String    @id @default(cuid())
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  trigger    String    @default("schedule") // schedule | manual | startup
+  status     String    @default("running") // running | ok | partial | failed
+  found      Int       @default(0)
+  added      Int       @default(0)
+  drafted    Int       @default(0)
+  log        String    @default("")
+}

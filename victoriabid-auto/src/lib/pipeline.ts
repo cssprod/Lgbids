@@ -1,0 +1,218 @@
+import { createHash } from "node:crypto";
+import type { Tender } from "@/generated/prisma/client";
+import { aiExtract } from "./ai/extract";
+import { readAlertInbox, type AlertItem } from "./connectors/alerts";
+import { connectorFor, DEFAULT_SOURCES } from "./connectors/registry";
+import { prisma } from "./db";
+import { extractRfp } from "./extract";
+import { detectLocality, driveEstimate } from "./geo";
+import { classify } from "./keywords";
+import { draftPackage } from "./packages";
+import { autoPrice } from "./pricing";
+import { getProfile, ratesOf, rulesOf, type ProfileView } from "./profile";
+import { scoreTender } from "./scoring";
+import { ExtractedRfp, parseJson, StringList, type RawTender } from "./types";
+
+/** Adds any built-in source that is missing; never changes the user's on/off choices. */
+export async function ensureSources() {
+  for (const s of DEFAULT_SOURCES) {
+    await prisma.source.upsert({
+      where: { key: s.key },
+      create: { key: s.key, name: s.name, kind: s.kind, url: s.url, buyers: JSON.stringify(s.buyers), enabled: s.enabled, notes: s.notes },
+      update: { name: s.name, kind: s.kind, url: s.url, buyers: JSON.stringify(s.buyers), notes: s.notes },
+    });
+  }
+}
+
+function fullText(t: { title: string; description: string }, docs: { text: string }[]) {
+  return [t.title, t.description, ...docs.map((d) => d.text)].join("\n\n");
+}
+
+/**
+ * Extract → locate → price estimate → score → (auto) draft package.
+ * Runs on ingestion, when documents are added, and when the profile changes.
+ */
+export async function analyseTender(id: string, profile: ProfileView, opts: { reextract?: boolean } = {}): Promise<{ drafted: boolean }> {
+  const tender = await prisma.tender.findUniqueOrThrow({ where: { id }, include: { documents: true, bidPackage: true } });
+  const text = fullText(tender, tender.documents);
+  let extracted = opts.reextract === false ? parseJson<ExtractedRfp | null>(ExtractedRfp, tender.extracted, null) : null;
+  const fresh = !extracted;
+  if (!extracted) extracted = (await aiExtract({ title: tender.title, buyer: tender.buyer, text })) ?? extractRfp(text, tender.closingAt);
+  // Addenda amend the RFP: a closing date, term or site meeting they state replaces the original, newest last.
+  if (fresh) for (const doc of tender.documents.filter((d) => d.kind === "addendum").sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
+    const a = extractRfp(doc.text);
+    const closingChanged = /clos|deadline|extended/i.test(doc.text) && a.closingAt;
+    extracted = {
+      ...extracted,
+      closingAt: closingChanged ? a.closingAt : extracted.closingAt,
+      termMonths: a.termMonths ?? extracted.termMonths,
+      siteVisit: a.siteVisit.at ? a.siteVisit : extracted.siteVisit,
+      notes: [...extracted.notes, `Amended by ${doc.fileName}.`],
+    };
+  }
+  const closingAt = extracted.closingAt ? new Date(extracted.closingAt) : tender.closingAt;
+  const cls = classify(tender.title, text, parseJson(StringList, tender.classificationCodes, []));
+  const locality = detectLocality(tender.buyer, tender.title, extracted.sites.join(" "), tender.description);
+  const drive = locality ? driveEstimate(profile.yardLocality, locality) : null;
+  const estimate = autoPrice(extracted, ratesOf(profile), drive?.minutes ?? null);
+  const result = scoreTender(
+    { locality, categories: cls.categories, extracted, closingAt, annualValue: extracted.estimatedValue ?? estimate.annualPrice },
+    rulesOf(profile),
+  );
+  const final = ["approved", "passed"].includes(tender.status);
+  const sv = extracted.siteVisit;
+  await prisma.tender.update({
+    where: { id },
+    data: {
+      extracted: JSON.stringify(extracted),
+      referenceNo: tender.referenceNo || extracted.referenceNo || "",
+      closingAt,
+      siteVisitAt: sv.at ? new Date(sv.at) : null,
+      siteVisitMandatory: sv.mandatory,
+      submissionMethod: extracted.submission.method,
+      submissionEmail: extracted.submission.email ?? "",
+      termMonths: extracted.termMonths,
+      estimatedValue: extracted.estimatedValue,
+      locality,
+      categories: JSON.stringify(cls.categories),
+      score: result.score,
+      decision: result.decision,
+      scoreBreakdown: JSON.stringify(result),
+      status: final ? tender.status : tender.bidPackage ? "drafted" : "ranked",
+    },
+  });
+  if (final) return { drafted: false };
+  const qualifies = result.decision === "go" && result.score >= profile.scoreThreshold;
+  if (qualifies || tender.bidPackage) {
+    const outcome = await draftPackage(id, profile);
+    return { drafted: outcome === "created" };
+  }
+  return { drafted: false };
+}
+
+async function ingestItem(sourceKey: string, raw: RawTender, profile: ProfileView): Promise<{ added: boolean; drafted: boolean }> {
+  const docs = raw.documents ?? [];
+  const text = fullText({ title: raw.title, description: raw.description ?? "" }, docs);
+  const hash = createHash("sha1").update(text + (raw.closingAt?.toISOString() ?? "")).digest("hex");
+  const existing = await prisma.tender.findUnique({ where: { sourceKey_externalId: { sourceKey, externalId: raw.externalId } } });
+  // Samples keep the dates of the day they were first loaded.
+  if (existing && (existing.contentHash === hash || existing.isSample)) return { added: false, drafted: false };
+  const cls = classify(raw.title, text, raw.classificationCodes ?? []);
+  const data = {
+    title: raw.title,
+    buyer: raw.buyer,
+    referenceNo: raw.referenceNo ?? "",
+    description: raw.description ?? "",
+    url: raw.url ?? "",
+    publishedAt: raw.publishedAt ?? null,
+    closingAt: raw.closingAt ?? null,
+    classificationCodes: JSON.stringify(cls.codes),
+    categories: JSON.stringify(cls.categories),
+    rawText: text.slice(0, 200_000),
+    contentHash: hash,
+    isSample: !!raw.isSample,
+  };
+  let tender: Tender;
+  if (existing) {
+    tender = await prisma.tender.update({ where: { id: existing.id }, data });
+    if (docs.length) await prisma.tenderDocument.deleteMany({ where: { tenderId: existing.id, url: { not: "upload" } } });
+  } else {
+    tender = await prisma.tender.create({ data: { ...data, sourceKey, externalId: raw.externalId, status: cls.relevant ? "new" : "filtered" } });
+  }
+  if (docs.length) {
+    await prisma.tenderDocument.createMany({ data: docs.map((d) => ({ tenderId: tender.id, kind: d.kind, fileName: d.fileName, url: d.url ?? "", text: d.text })) });
+  }
+  if (!cls.relevant) {
+    await prisma.tender.update({ where: { id: tender.id }, data: { status: "filtered", decision: "nogo", score: null } });
+    return { added: !existing, drafted: false };
+  }
+  const { drafted } = await analyseTender(tender.id, profile);
+  return { added: !existing, drafted };
+}
+
+function matchesBuyer(item: AlertItem, buyers: string[]) {
+  const hay = `${item.buyer} ${item.title} ${item.description ?? ""}`.toLowerCase();
+  return buyers.some((b) => hay.includes(b.toLowerCase()));
+}
+
+let running = false;
+
+export async function runIngest(trigger: "schedule" | "manual" | "startup" = "manual") {
+  if (running) return { skipped: true as const };
+  running = true;
+  const run = await prisma.ingestRun.create({ data: { trigger } });
+  const log: string[] = [];
+  let found = 0, added = 0, drafted = 0, failures = 0;
+  try {
+    await ensureSources();
+    const profile = await getProfile();
+    const sources = await prisma.source.findMany({ where: { enabled: true } });
+    const now = new Date();
+    const batches: { sourceKey: string; items: RawTender[] }[] = [];
+
+    for (const s of sources.filter((s) => s.kind !== "alerts")) {
+      const connector = connectorFor(s.kind);
+      if (!connector) continue;
+      const res = await connector({ key: s.key, name: s.name, kind: s.kind, url: s.url, buyers: parseJson(StringList, s.buyers, []) }, now);
+      await prisma.source.update({ where: { key: s.key }, data: { lastRunAt: now, lastStatus: res.status, lastMessage: res.message, lastFound: res.items.length } });
+      log.push(`${s.name}: ${res.status} — ${res.message}`);
+      if (res.status === "error" || res.status === "blocked") failures++;
+      batches.push({ sourceKey: s.key, items: res.items });
+    }
+
+    const alertSources = sources.filter((s) => s.kind === "alerts");
+    if (alertSources.length) {
+      const inbox = await readAlertInbox();
+      const counts = new Map<string, number>();
+      // Buyer-specific sources (SD61, UVic...) claim their notices first; the rest go to their portal's source.
+      const specific = alertSources.filter((s) => parseJson(StringList, s.buyers, []).length > 0);
+      const portals = alertSources.filter((s) => parseJson(StringList, s.buyers, []).length === 0);
+      for (const item of inbox.items) {
+        const owner = specific.find((s) => matchesBuyer(item, parseJson(StringList, s.buyers, []))) ?? portals.find((s) => s.url === item.portal) ?? portals[0];
+        if (!owner) continue;
+        counts.set(owner.key, (counts.get(owner.key) ?? 0) + 1);
+        const batch = batches.find((b) => b.sourceKey === owner.key) ?? batches[batches.push({ sourceKey: owner.key, items: [] }) - 1];
+        batch.items.push(item);
+      }
+      for (const s of alertSources) {
+        const n = counts.get(s.key) ?? 0;
+        const message = inbox.files === 0 ? "No new alert e-mails in the inbox folder." : `${n} notices from ${inbox.files} new alert e-mail(s).${inbox.errors.length ? ` Unreadable: ${inbox.errors.join("; ")}` : ""}`;
+        await prisma.source.update({ where: { key: s.key }, data: { lastRunAt: now, lastStatus: n > 0 ? "ok" : "empty", lastMessage: message, lastFound: n } });
+      }
+      log.push(`Alert inbox: ${inbox.items.length} notices from ${inbox.files} e-mail(s).`);
+    }
+
+    for (const batch of batches) {
+      for (const item of batch.items) {
+        found++;
+        try {
+          const r = await ingestItem(batch.sourceKey, item, profile);
+          if (r.added) added++;
+          if (r.drafted) drafted++;
+        } catch (error) {
+          failures++;
+          log.push(`Could not process "${item.title}": ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+    }
+
+    const expired = await prisma.tender.updateMany({ where: { closingAt: { lt: now }, status: { in: ["new", "ranked", "drafted"] } }, data: { status: "expired" } });
+    if (expired.count) log.push(`${expired.count} tender(s) passed their closing date and left the queue.`);
+
+    await prisma.ingestRun.update({ where: { id: run.id }, data: { finishedAt: new Date(), status: failures ? "partial" : "ok", found, added, drafted, log: log.join("\n") } });
+    return { skipped: false as const, found, added, drafted };
+  } catch (error) {
+    log.push(`Run failed: ${error instanceof Error ? error.message : String(error)}`);
+    await prisma.ingestRun.update({ where: { id: run.id }, data: { finishedAt: new Date(), status: "failed", found, added, drafted, log: log.join("\n") } });
+    throw error;
+  } finally {
+    running = false;
+  }
+}
+
+/** After the profile or rules change: rescore everything open and refresh untouched drafts. */
+export async function rescoreOpen() {
+  const profile = await getProfile();
+  const open = await prisma.tender.findMany({ where: { status: { in: ["new", "ranked", "drafted"] } }, select: { id: true } });
+  for (const t of open) await analyseTender(t.id, profile, { reextract: false });
+}
