@@ -4,6 +4,7 @@ import { aiExtract } from "./ai/extract";
 import type { AlertItem } from "./connectors/alerts";
 import { collectAlerts } from "./connectors/intake";
 import { sendDigest } from "./notify";
+import { applyAddendumAlert } from "./addenda";
 import type { MailboxPosition } from "./connectors/mailbox";
 import { connectorFor, DEFAULT_SOURCES } from "./connectors/registry";
 import { prisma } from "./db";
@@ -118,7 +119,7 @@ async function ingestItem(sourceKey: string, raw: RawTender, profile: ProfileVie
   let tender: Tender;
   if (existing) {
     tender = await prisma.tender.update({ where: { id: existing.id }, data });
-    if (docs.length) await prisma.tenderDocument.deleteMany({ where: { tenderId: existing.id, url: { not: "upload" } } });
+    if (docs.length) await prisma.tenderDocument.deleteMany({ where: { tenderId: existing.id, url: { notIn: ["upload", "alert"] } } });
   } else {
     tender = await prisma.tender.create({ data: { ...data, sourceKey, externalId: raw.externalId, status: cls.relevant ? "new" : "filtered" } });
   }
@@ -140,6 +141,9 @@ function matchesBuyer(item: AlertItem, buyers: string[]) {
 
 const MAILBOX_POSITION = "alert-mailbox-position";
 
+/** Start of the current run of failed checks, kept until a check works again. */
+const failingSince = (s: { failingSince: Date | null }, status: string, now: Date) => (status === "error" || status === "blocked" ? (s.failingSince ?? now) : null);
+
 let running = false;
 
 export async function runIngest(trigger: "schedule" | "manual" | "startup" = "manual") {
@@ -159,7 +163,7 @@ export async function runIngest(trigger: "schedule" | "manual" | "startup" = "ma
       const connector = connectorFor(s.kind);
       if (!connector) continue;
       const res = await connector({ key: s.key, name: s.name, kind: s.kind, url: s.url, buyers: parseJson(StringList, s.buyers, []) }, now);
-      await prisma.source.update({ where: { key: s.key }, data: { lastRunAt: now, lastStatus: res.status, lastMessage: res.message, lastFound: res.items.length } });
+      await prisma.source.update({ where: { key: s.key }, data: { lastRunAt: now, lastStatus: res.status, lastMessage: res.message, lastFound: res.items.length, failingSince: failingSince(s, res.status, now) } });
       log.push(`${s.name}: ${res.status} — ${res.message}`);
       if (res.status === "error" || res.status === "blocked") failures++;
       batches.push({ sourceKey: s.key, items: res.items });
@@ -167,6 +171,7 @@ export async function runIngest(trigger: "schedule" | "manual" | "startup" = "ma
 
     const alertSources = sources.filter((s) => s.kind === "alerts");
     let mailboxPosition: MailboxPosition | null = null;
+    const addenda: { sourceKey: string; item: AlertItem }[] = [];
     if (alertSources.length) {
       const saved = await prisma.appState.findUnique({ where: { key: MAILBOX_POSITION } });
       const inbox = await collectAlerts({ position: saved ? (JSON.parse(saved.value) as MailboxPosition) : null, now });
@@ -180,6 +185,11 @@ export async function runIngest(trigger: "schedule" | "manual" | "startup" = "ma
         const owner = specific.find((s) => matchesBuyer(item, parseJson(StringList, s.buyers, []))) ?? portals.find((s) => s.url === item.portal) ?? portals[0];
         if (!owner) continue;
         counts.set(owner.key, (counts.get(owner.key) ?? 0) + 1);
+        // Addenda are matched to their bid after this run's new notices are stored.
+        if (item.addendum) {
+          addenda.push({ sourceKey: owner.key, item });
+          continue;
+        }
         const batch = batches.find((b) => b.sourceKey === owner.key) ?? batches[batches.push({ sourceKey: owner.key, items: [] }) - 1];
         batch.items.push(item);
       }
@@ -188,7 +198,7 @@ export async function runIngest(trigger: "schedule" | "manual" | "startup" = "ma
         const n = counts.get(s.key) ?? 0;
         const message = inbox.emails === 0 ? `${inbox.summary}${problems}` : `${n} notice(s) for this source. ${inbox.summary}${problems}`;
         const status = n > 0 ? "ok" : inbox.errors.length && inbox.emails === 0 ? "error" : "empty";
-        await prisma.source.update({ where: { key: s.key }, data: { lastRunAt: now, lastStatus: status, lastMessage: message, lastFound: n } });
+        await prisma.source.update({ where: { key: s.key }, data: { lastRunAt: now, lastStatus: status, lastMessage: message, lastFound: n, failingSince: failingSince(s, status, now) } });
       }
       log.push(`Alert e-mails: ${inbox.items.length} notices. ${inbox.summary}${problems}`);
     }
@@ -204,6 +214,25 @@ export async function runIngest(trigger: "schedule" | "manual" | "startup" = "ma
           failures++;
           log.push(`Could not process "${item.title}": ${error instanceof Error ? error.message : String(error)}`);
         }
+      }
+    }
+
+    for (const { sourceKey, item } of addenda) {
+      try {
+        const r = await applyAddendumAlert(item, profile, (id, p) => analyseTender(id, p));
+        if (r.matched && r.duplicate) continue;
+        if (r.matched) {
+          log.push(`Addendum ${item.addendum?.number ?? ""} attached to "${item.addendum?.baseTitle ?? item.title}"${r.reopened ? "; the approved package was re-opened for a fresh approval" : r.afterSubmission ? "; issued after the bid went out" : ""}.`);
+          continue;
+        }
+        // An addendum for a bid we have not seen: keep it as a notice of its own.
+        found++;
+        const res = await ingestItem(sourceKey, item, profile);
+        if (res.added) added++;
+        if (res.drafted) drafted++;
+      } catch (error) {
+        failures++;
+        log.push(`Could not process addendum "${item.title}": ${error instanceof Error ? error.message : String(error)}`);
       }
     }
 

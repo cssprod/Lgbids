@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { smtpConfigured } from "@/lib/email";
 import { mailboxConfig } from "@/lib/connectors/mailbox";
 import { noticeRecipient, noticesEnabled } from "@/lib/notify";
+import { backupDir, lastBackup } from "@/lib/backup";
+import { formatLocal } from "@/lib/dates";
 import { ensureSources } from "@/lib/pipeline";
 import { getProfile, isSampleProfile } from "@/lib/profile";
 import { scheduleDescription } from "@/lib/scheduler";
@@ -33,7 +35,7 @@ export default async function ProfilePage() {
       <ProfileForm profile={editable} sample={isSampleProfile(profile)} />
       <ComplianceDocs docs={docs.map((d) => ({ ...d, expiresAt: d.expiresAt?.toISOString() ?? null, uploadedAt: d.uploadedAt.toISOString() }))} />
       <SourcesPanel
-        sources={sources.map((s) => ({ key: s.key, name: s.name, kind: s.kind, url: s.url, enabled: s.enabled, notes: s.notes, lastRunAt: s.lastRunAt?.toISOString() ?? null, lastStatus: s.lastStatus, lastMessage: s.lastMessage, lastFound: s.lastFound }))}
+        sources={sources.map((s) => ({ key: s.key, name: s.name, kind: s.kind, url: s.url, enabled: s.enabled, notes: s.notes, lastRunAt: s.lastRunAt?.toISOString() ?? null, lastStatus: s.lastStatus, lastMessage: s.lastMessage, lastFound: s.lastFound, failingSince: s.failingSince?.toISOString() ?? null }))}
         runs={runs.map((r) => ({ id: r.id, startedAt: r.startedAt.toISOString(), status: r.status, trigger: r.trigger, found: r.found, added: r.added, drafted: r.drafted, log: r.log }))}
         alertsDir={ALERTS_DIR}
         schedule={scheduleDescription()}
@@ -41,6 +43,7 @@ export default async function ProfilePage() {
         smtp={smtpConfigured()}
         mailbox={mailboxLabel()}
         notify={await noticeStatus()}
+        backup={await backupStatus()}
       />
     </div>
   );
@@ -61,4 +64,10 @@ async function noticeStatus(): Promise<string> {
   if (process.env.NOTIFY === "off") return "Notice e-mails turned off (NOTIFY=off).";
   const to = await noticeRecipient();
   return noticesEnabled() && to ? `Notices (ready to approve, deadlines, site meetings) go to ${to}.` : "Notices start once your own e-mail address is in the profile.";
+}
+
+async function backupStatus(): Promise<{ text: string; ok: boolean }> {
+  const last = await lastBackup();
+  if (!last) return { text: `No backup yet. Nightly copies go to ${backupDir()}.`, ok: true };
+  return last.ok ? { text: `Last backup ${formatLocal(last.at)}. Nightly copies go to ${backupDir()}.`, ok: true } : { text: `${last.message} (${formatLocal(last.at)})`, ok: false };
 }

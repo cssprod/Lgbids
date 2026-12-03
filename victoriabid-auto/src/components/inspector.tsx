@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, CheckCircle2, Download, FileArchive, Loader2, Lock, Mail, RotateCcw, Send, ShieldCheck } from "lucide-react";
+import { Archive, CheckCircle2, FileWarning, Download, FileArchive, Loader2, Lock, Mail, RotateCcw, Send, ShieldCheck } from "lucide-react";
 import { approveAction, markSubmittedAction, passAction, prepareAnywayAction, savePackageAction, sendApprovedAction, type ActionResult } from "@/app/actions";
 import { ActionButton } from "@/components/action-button";
 import { Countdown, DecisionBadge, ScoreRing } from "@/components/bid-bits";
@@ -228,6 +228,9 @@ export function Inspector(props: InspectorProps) {
       </div>
 
       {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+      {pkg?.status === "draft" && pkg.submissionNote && (
+        <p className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm"><FileWarning className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden /> {pkg.submissionNote}</p>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <RfpSummary tender={tender} pkg={pkg} locked={locked} onAcknowledge={(acknowledgedAddenda) => void save({ acknowledgedAddenda })} />

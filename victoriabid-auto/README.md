@@ -65,7 +65,13 @@ The database schema is `prisma/schema.prisma` (SQLite by default; change the pro
 | District of Oak Bay | Bids page (off until checked against the live page) |
 | BC Bid (incl. SD61, SD62, SD63, Island Health, Oak Bay) | **Alert e-mails.** BC Bid has a browser check and is never read directly |
 | Bonfire portals (Victoria, Saanich, Central/North Saanich, UVic) | **Alert e-mails.** Bonfire's robots.txt disallows automated reading |
-| CivicInfo BC (Langford, Colwood, Sooke, View Royal...) | Off: Cloudflare bot check. Subscribe to its e-mail notices and use the alerts inbox |
+| CivicInfo BC (Langford, Colwood, Sooke, View Royal...) | **Alert e-mails.** Its website has a Cloudflare bot check and is never read |
+| CanadaBuys (federal: DND Esquimalt, Parks Canada, PSPC...) | **Alert e-mails.** Closing times without a zone are read as Eastern (the earlier, safer reading) |
+| MERX | **Alert e-mails.** The site needs a login and is never read |
+
+### Addenda
+
+An alert that announces an addendum ("Addendum No. 2 has been issued for ...") is attached to the bid it amends (matched by reference number, else by title and buyer), never added as a separate bid. The package gains a blocking "Addendum No. 2 acknowledged" item, and you get a notice e-mail. If you had already approved the bid and it has not gone out yet, the package is re-opened for a fresh approval. If it had already been sent or submitted, the notice tells you to check whether the buyer needs a revised bid. The alert carries only the announcement: download the addendum from the portal and add it in the Inspector so its changes are read.
 
 ### Alert e-mails, hands-free
 
@@ -78,7 +84,7 @@ IMAP_FOLDER="Bid alerts"      # optional: a folder or Gmail label (default INBOX
 IMAP_LOOKBACK_DAYS=14          # optional: how far back the first run looks
 ```
 
-The folder is opened **read-only**: nothing is marked as read, moved or deleted, and only messages whose sender mentions BC Bid, Bonfire/Euna or CivicInfo are downloaded. The app remembers the last message it read, so each alert is processed once. *Test* on the Profile page signs in and counts the alerts it can see.
+The folder is opened **read-only**: nothing is marked as read, moved or deleted, and only messages whose sender mentions BC Bid, Bonfire/Euna, CivicInfo, CanadaBuys or MERX are downloaded. The app remembers the last message it read, so each alert is processed once. *Test* on the Profile page signs in and counts the alerts it can see.
 
 Without a mailbox, save alert e-mails as `.eml` files into `alerts-inbox/` (or set `ALERTS_DIR`); both can be used together. Each run files them under the right buyer (SD61, UVic, Island Health...) and moves them to `alerts-inbox/processed/`. Links in the e-mails are never opened. Portal notices arrive without documents: download the RFP from the portal and add it in the Inspector; it is read and the package re-priced straight away.
 
@@ -92,6 +98,8 @@ With `SMTP_URL` set, every check ends with at most one notice e-mail to you (the
 - bids closing within 72 hours that you have not approved;
 - approved bids not yet submitted, 48 hours before closing (portal and hard-copy bids, and e-mail bids not sent);
 - mandatory site meetings in the next 72 hours.
+
+If a source has been failing for 6 hours or more (a feed down, the mailbox password changed), the e-mail says so at the top, once per outage, because a silent failure means missed bids.
 
 Each notice is sent once per bid. Nothing goes out while the profile still has the sample address, and sample tenders are never included. Set `APP_URL` to put a link to each bid in the e-mail, or `NOTIFY=off` to stop them. *Send test e-mail* on the Profile page checks the set-up. These e-mails go only to you; nothing is sent to a buyer until you approve.
 
@@ -110,6 +118,8 @@ docker run -d --name victoriabid -p 3000:3000 \
 ```
 
 Put it behind HTTPS (Caddy, nginx, or your host's proxy) before using it over the internet; the sign-in cookie is marked secure when the proxy sends `X-Forwarded-Proto: https` (or set `COOKIE_SECURE=1`). Back up the volume (`/data/victoriabid.db`) like any other business record.
+
+**Backups.** Every night at 2:17 am (and at start-up if the last copy is over a day old) the database is copied to a `backups` folder next to it (`/data/backups` in Docker), keeping the newest 14. The Profile page shows the last backup and has *Back up now*. Copy that folder off the machine too (cloud drive, USB); a copy on the same disk does not survive a disk failure. To restore, stop the app and replace the database file with a backup. `BACKUP_DIR`, `BACKUP_KEEP` and `BACKUP_CRON` (or `off`) change this.
 
 **Without Docker:** `npm run build`, then `APP_PASSWORD=... npx next start -H 0.0.0.0`.
 

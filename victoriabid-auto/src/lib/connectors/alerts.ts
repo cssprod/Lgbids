@@ -6,7 +6,7 @@ import { parseLocalDate } from "../dates";
 import type { RawTender } from "../types";
 
 /**
- * BC Bid and Bonfire do not allow automated reading of their sites (browser
+ * BC Bid, Bonfire, CivicInfo (and CanadaBuys) do not allow automated reading of their sites (browser
  * check / robots.txt), so their notices arrive the way they intend: as alert
  * e-mails. Save or forward those alerts as .eml files into ALERTS_DIR
  * (default ./alerts-inbox); each run reads new files, then moves them to
@@ -15,8 +15,48 @@ import type { RawTender } from "../types";
 
 export const ALERTS_DIR = process.env.ALERTS_DIR ?? path.join(process.cwd(), "alerts-inbox");
 
+export type AlertPortal = "bcbid" | "bonfire" | "canadabuys" | "merx" | "civicinfo" | "other";
+
 export interface AlertItem extends RawTender {
-  portal: "bcbid" | "bonfire" | "other";
+  portal: AlertPortal;
+  /** Set when the e-mail announces an addendum to an opportunity rather than a new one. */
+  addendum: { number: string | null; baseTitle: string } | null;
+}
+
+/** Which portal sent the alert, from the From and Subject lines. */
+export function alertPortal(fromAndSubject: string): AlertPortal {
+  const s = fromAndSubject.toLowerCase();
+  if (/bcbid|bc bid/.test(s)) return "bcbid";
+  if (/bonfire|euna/.test(s)) return "bonfire";
+  if (/canadabuys|achatscanada/.test(s)) return "canadabuys";
+  if (/merx/.test(s)) return "merx";
+  if (/civicinfo/.test(s)) return "civicinfo";
+  return "other";
+}
+
+/**
+ * Time zone for closing times in an alert. A stated zone wins; otherwise
+ * CanadaBuys times are read as Eastern (its usual, and the earlier deadline),
+ * and everything else as Pacific.
+ */
+export function alertZone(text: string, portal: AlertPortal): string {
+  if (/\b(?:E[DS]T|ET|Eastern)\b/.test(text)) return "America/Toronto";
+  if (/\b(?:P[DS]T|PT|Pacific)\b/.test(text)) return "America/Vancouver";
+  return portal === "canadabuys" ? "America/Toronto" : "America/Vancouver";
+}
+
+const ADDENDUM = /\b(?:addend(?:um|a)|amendment)\b(?:\s*(?:no\.?|number|#)?\s*(\d{1,3})\b)?/i;
+
+/** "Addendum No. 2 – Parks Turf Maintenance" → { number: "2", baseTitle: "Parks Turf Maintenance" }. */
+export function addendumOf(title: string, subject = ""): AlertItem["addendum"] {
+  const inTitle = ADDENDUM.exec(title);
+  const inSubject = ADDENDUM.exec(subject);
+  if (!inTitle && !inSubject) return null;
+  const number = inTitle?.[1] ?? inSubject?.[1] ?? null;
+  const baseTitle = inTitle
+    ? title.replace(new RegExp(`\\s*[-–—:|(]?\\s*${inTitle[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s+(?:has been\\s+)?(?:issued|posted|added|published))?\\s*[-–—:|)]?\\s*`, "i"), " ").replace(/\s+/g, " ").trim()
+    : title;
+  return { number, baseTitle: baseTitle || title };
 }
 
 interface Part {
@@ -72,14 +112,17 @@ function labelled(block: string, label: RegExp): string | null {
   return m ? clean(m[1]) : null;
 }
 
-function noticeFromBlock(block: string, title: string, portal: AlertItem["portal"], fallbackBuyer: string, link?: string): AlertItem | null {
+function noticeFromBlock(block: string, title: string, portal: AlertPortal, fallbackBuyer: string, subject: string, link?: string): AlertItem | null {
   if (title.length < 10) return null;
   const ref = labelled(block, /opportunity id|reference(?: number| no\.?)?|solicitation (?:number|no\.?)|project (?:id|number)/) ?? undefined;
   const buyer = labelled(block, /organi[sz]ation|issued by|buyer|owner|agency|ministry/) ?? fallbackBuyer;
   const closingText = labelled(block, /closing (?:date|time)|closes|due date|deadline/);
-  const closing = closingText ? parseLocalDate(closingText) : parseLocalDate(block);
+  const zone = alertZone(closingText ?? block, portal);
+  const closing = closingText ? parseLocalDate(closingText, true, zone) : parseLocalDate(block, true, zone);
+  const addendum = addendumOf(title, subject);
   return {
-    externalId: createHash("sha1").update(`${portal}:${ref ?? title}`).digest("hex").slice(0, 16),
+    // An addendum alert must not replace the original notice, so it gets its own id.
+    externalId: createHash("sha1").update(`${portal}:${ref ?? title}${addendum ? `:addendum:${addendum.number ?? title}` : ""}`).digest("hex").slice(0, 16),
     title,
     buyer,
     referenceNo: ref,
@@ -87,6 +130,7 @@ function noticeFromBlock(block: string, title: string, portal: AlertItem["portal
     description: clean(block).slice(0, 1500),
     closingAt: closing?.date ?? null,
     portal,
+    addendum,
   };
 }
 
@@ -95,8 +139,10 @@ export function parseAlertEmail(raw: string): AlertItem[] {
   const from = (msg.headers.from ?? "").toLowerCase();
   const subject = msg.headers.subject ?? "";
   const { html, text } = bodyText(msg);
-  const portal: AlertItem["portal"] = /bcbid|bc bid/.test(from + subject.toLowerCase()) ? "bcbid" : /bonfire/.test(from + subject.toLowerCase()) ? "bonfire" : "other";
-  const fallbackBuyer = portal === "bcbid" ? "BC Bid notice" : portal === "bonfire" ? (/^(.+?) (?:via|on) bonfire/i.exec(msg.headers.from ?? "")?.[1] ?? "Bonfire notice") : "Alert e-mail";
+  const portal = alertPortal(`${from} ${subject}`);
+  const fallbackBuyer =
+    portal === "bonfire" ? (/^(.+?) (?:via|on) bonfire/i.exec(msg.headers.from ?? "")?.[1] ?? "Bonfire notice")
+    : ({ bcbid: "BC Bid notice", canadabuys: "CanadaBuys notice", merx: "MERX notice", civicinfo: "CivicInfo BC notice", other: "Alert e-mail" } as const)[portal];
   const items: AlertItem[] = [];
   if (html) {
     const $ = cheerio.load(html);
@@ -107,7 +153,7 @@ export function parseAlertEmail(raw: string): AlertItem[] {
       // Keep line breaks between labelled fields ("Organization: ...<br>Closing Date: ...").
       const blockHtml = $.html(a.closest("tr, li, table, div, p")).replace(/<br\s*\/?>|<\/(?:p|div|tr|li|td|th)>/gi, "\n");
       const block = cheerio.load(blockHtml).text();
-      const item = noticeFromBlock(block, title, portal, fallbackBuyer, a.attr("href"));
+      const item = noticeFromBlock(block, title, portal, fallbackBuyer, subject, a.attr("href"));
       if (item) items.push(item);
     });
   } else {
@@ -115,7 +161,7 @@ export function parseAlertEmail(raw: string): AlertItem[] {
       const lines = block.split("\n").map(clean).filter(Boolean);
       const title = labelled(block, /title|opportunity|project/) ?? lines.find((l) => l.length > 15 && !l.includes(":")) ?? "";
       if (!parseLocalDate(block)) continue;
-      const item = noticeFromBlock(block, title, portal, fallbackBuyer);
+      const item = noticeFromBlock(block, title, portal, fallbackBuyer, subject);
       if (item) items.push(item);
     }
   }

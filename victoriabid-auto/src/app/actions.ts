@@ -210,3 +210,13 @@ export async function sendTestEmailAction(): Promise<ActionResult> {
     return sendTestNotice();
   });
 }
+
+export async function backupNowAction(): Promise<ActionResult> {
+  return attempt(async () => {
+    const { backupDatabase } = await import("@/lib/backup");
+    const r = await backupDatabase();
+    revalidatePath("/profile");
+    if (!r.ok) throw new Error(r.message);
+    return r.message;
+  });
+}

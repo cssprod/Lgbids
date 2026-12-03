@@ -2,14 +2,14 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Bot, Clock, FolderInput, Mail, PlugZap, Send } from "lucide-react";
-import { sendTestEmailAction, testSourceAction, toggleSourceAction } from "@/app/actions";
+import { Bell, Bot, Clock, DatabaseBackup, FolderInput, Mail, PlugZap, Send } from "lucide-react";
+import { backupNowAction, sendTestEmailAction, testSourceAction, toggleSourceAction } from "@/app/actions";
 import { ActionButton } from "@/components/action-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 
-type Source = { key: string; name: string; kind: string; url: string; enabled: boolean; notes: string; lastRunAt: string | null; lastStatus: string; lastMessage: string; lastFound: number };
+type Source = { key: string; name: string; kind: string; url: string; enabled: boolean; notes: string; lastRunAt: string | null; lastStatus: string; lastMessage: string; lastFound: number; failingSince: string | null };
 type Run = { id: string; startedAt: string; status: string; trigger: string; found: number; added: number; drafted: number; log: string };
 
 const STATUS: Record<string, { label: string; variant: "success" | "warning" | "destructive" | "outline" | "secondary" }> = {
@@ -24,7 +24,7 @@ const KIND: Record<string, string> = { sample: "Sample data", rss: "RSS feed", h
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-CA", { timeZone: "America/Vancouver", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "never");
 
-export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp, mailbox, notify }: { sources: Source[]; runs: Run[]; alertsDir: string; schedule: string; ai: boolean; smtp: boolean; mailbox: string | null; notify: string }) {
+export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp, mailbox, notify, backup }: { sources: Source[]; runs: Run[]; alertsDir: string; schedule: string; ai: boolean; smtp: boolean; mailbox: string | null; notify: string; backup: { text: string; ok: boolean } }) {
   const router = useRouter();
   const [, start] = useTransition();
   return (
@@ -49,6 +49,12 @@ export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp, mai
               </ActionButton>
             )}
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm">
+            <p className={`flex min-w-0 gap-2 ${backup.ok ? "" : "text-destructive"}`}><DatabaseBackup className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> <span className="break-all">{backup.text}</span></p>
+            <ActionButton action={backupNowAction} variant="outline" size="sm" pendingLabel="Backing up…">
+              <DatabaseBackup aria-hidden /> Back up now
+            </ActionButton>
+          </div>
           <ul className="divide-y rounded-lg border">
             {sources.map((s) => {
               const st = STATUS[s.lastStatus] ?? STATUS.never;
@@ -60,6 +66,7 @@ export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp, mai
                       <span className="font-medium">{s.name}</span>
                       <Badge variant="outline">{KIND[s.kind] ?? s.kind}</Badge>
                       {s.enabled && <Badge variant={st.variant}>{st.label}</Badge>}
+                      {s.enabled && s.failingSince && <span className="text-xs text-destructive">failing since {when(s.failingSince)}</span>}
                     </div>
                     <p className="text-xs text-muted-foreground">{s.lastMessage ? `${when(s.lastRunAt)} — ${s.lastMessage}` : s.notes}</p>
                     {s.lastMessage && <p className="text-xs text-muted-foreground/80">{s.notes}</p>}

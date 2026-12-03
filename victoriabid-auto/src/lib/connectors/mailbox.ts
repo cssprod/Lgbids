@@ -14,7 +14,7 @@ import { ImapFlow } from "imapflow";
  */
 
 /** Words that appear in the From line of the alert e-mails we read. */
-export const ALERT_SENDERS = ["bcbid", "bonfire", "euna", "civicinfo"];
+export const ALERT_SENDERS = ["bcbid", "bonfire", "euna", "civicinfo", "canadabuys", "merx"];
 
 export interface MailboxPosition {
   uidValidity: string;

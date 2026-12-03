@@ -4,11 +4,11 @@ import { ZONE } from "./constants";
 const MONTHS = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
 const TIME = "(\\d{1,2})(?::(\\d{2}))?\\s*(a\\.?m\\.?|p\\.?m\\.?|noon)?";
 
-/** "December 18, 2026 at 2:00 PM", "Dec. 18 2026 14:00", "18 December 2026", "2026-12-18 14:00". */
+/** "December 18, 2026 at 2:00 PM", "Dec. 18 2026 14:00", "18 December 2026", "2026-12-18 14:00", "2026/12/18 14:00". */
 const DATE_PATTERNS: RegExp[] = [
   new RegExp(`\\b(${MONTHS})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})(?:[,\\s]+(?:at|@|by|-)?\\s*${TIME})?`, "i"),
   new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTHS})\\.?,?\\s+(\\d{4})(?:[,\\s]+(?:at|@|by|-)?\\s*${TIME})?`, "i"),
-  /\b(\d{4})-(\d{2})-(\d{2})(?:[T\s]+(\d{1,2}):(\d{2}))?/,
+  /\b(\d{4})[-/](\d{2})[-/](\d{2})(?:[T\s]+(\d{1,2}):(\d{2}))?/,
 ];
 
 function monthIndex(name: string): number {
@@ -31,8 +31,8 @@ export interface FoundDate {
   index: number;
 }
 
-/** Reads the first date in the text as Pacific local time. Date-only values become end of day (cautious for deadlines). */
-export function parseLocalDate(text: string, endOfDayIfNoTime = true): FoundDate | null {
+/** Reads the first date in the text as local time in `zone` (Pacific unless told otherwise). Date-only values become end of day (cautious for deadlines). */
+export function parseLocalDate(text: string, endOfDayIfNoTime = true, zone: string = ZONE): FoundDate | null {
   for (const [i, re] of DATE_PATTERNS.entries()) {
     const m = re.exec(text);
     if (!m) continue;
@@ -50,7 +50,7 @@ export function parseLocalDate(text: string, endOfDayIfNoTime = true): FoundDate
       h = m[4] !== undefined ? Number(m[4]) : null;
       min = Number(m[5] ?? 0);
     }
-    const base = DateTime.fromObject({ year: y, month: mo, day: d }, { zone: ZONE });
+    const base = DateTime.fromObject({ year: y, month: mo, day: d }, { zone });
     if (!base.isValid) continue;
     const dt = h === null ? (endOfDayIfNoTime ? base.endOf("day") : base.startOf("day")) : base.set({ hour: h, minute: min });
     return { date: dt.toJSDate(), hasTime: h !== null, index: m.index };

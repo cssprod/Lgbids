@@ -9,3 +9,4 @@ alerts-inbox
 AGENTS.md
 Dockerfile
 .dockerignore
+prisma/backups

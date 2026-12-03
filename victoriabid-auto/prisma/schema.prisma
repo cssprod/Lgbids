@@ -67,6 +67,7 @@ model Source {
   lastStatus  String    @default("never") // never | ok | empty | blocked | error
   lastMessage String    @default("")
   lastFound   Int       @default(0)
+  failingSince DateTime? // first failed check of the current run of failures; cleared when it works again
   tenders     Tender[]
 }
 
@@ -117,7 +118,7 @@ model TenderDocument {
   tender    Tender   @relation(fields: [tenderId], references: [id], onDelete: Cascade)
   kind      String   @default("rfp") // rfp | addendum | drawing | form
   fileName  String
-  url       String   @default("")
+  url       String   @default("") // "upload" = added by the user, "alert" = addendum notice from an alert e-mail
   text      String   @default("")
   createdAt DateTime @default(now())
 }
