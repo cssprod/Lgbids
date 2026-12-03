@@ -87,13 +87,15 @@ export function PricingEditor({ sheet, locked, saving, onEdit, onMargin, edited 
         </div>
 
         <div className="grid gap-4 rounded-2xl bg-foreground/[0.05] p-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
           <dl className="space-y-1 text-sm">
             <div className="flex justify-between"><dt className="text-muted-foreground">Direct cost / year</dt><dd className="tabular-nums">{cad(sheet.directCostPerYear)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted-foreground">Overhead ({sheet.overheadPct}%)</dt><dd className="tabular-nums">{cad(sheet.overheadCost)}</dd></div>
             <div className="flex justify-between font-medium"><dt>Annual price</dt><dd className="tabular-nums">{cad(sheet.annualPrice)}</dd></div>
             {sheet.years > 1 && <div className="flex justify-between text-xs text-muted-foreground"><dt>By year (+{sheet.escalationPct}%/yr)</dt><dd className="tabular-nums">{sheet.yearlyPrices.map((p) => cad(p)).join(" · ")}</dd></div>}
-            <div className="text-xs text-muted-foreground">Work split: {sheet.seasonSplit.growing}% Apr–Oct mowing season · {sheet.seasonSplit.dormant}% Nov–Mar leaf/snow</div>
-          </dl>
+            </dl>
+          <p className="text-xs text-muted-foreground">Work split: {sheet.seasonSplit.growing}% Apr–Oct mowing season · {sheet.seasonSplit.dormant}% Nov–Mar leaf/snow</p>
+          </div>
           <div className="space-y-2">
             <label htmlFor="margin" className="flex items-center justify-between text-sm font-medium">
               Target margin <span className="tabular-nums">{margin}%</span>
@@ -109,7 +111,7 @@ export function PricingEditor({ sheet, locked, saving, onEdit, onMargin, edited 
               onChange={(e) => setMargin(Number(e.target.value))}
               onPointerUp={() => margin !== sheet.marginPct && onMargin(margin)}
               onKeyUp={() => margin !== sheet.marginPct && onMargin(margin)}
-              className="w-full accent-[var(--primary)]"
+              className="h-6 w-full cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed"
             />
             <div className="flex items-end justify-between border-t pt-2">
               <div>
@@ -123,7 +125,7 @@ export function PricingEditor({ sheet, locked, saving, onEdit, onMargin, edited 
 
         {sheet.assumptions.length > 0 && (
           <details className="text-xs text-muted-foreground">
-            <summary className="flex cursor-pointer items-center gap-1"><Info className="size-3.5" aria-hidden /> {sheet.assumptions.length} pricing assumption{sheet.assumptions.length > 1 ? "s" : ""} to check</summary>
+            <summary className="-mx-2 inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-full px-2 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"><Info className="size-3.5" aria-hidden /> {sheet.assumptions.length} pricing assumption{sheet.assumptions.length > 1 ? "s" : ""} to check</summary>
             <ul className="mt-2 list-disc space-y-0.5 pl-5">{sheet.assumptions.map((a) => <li key={a}>{a}</li>)}</ul>
           </details>
         )}

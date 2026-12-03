@@ -42,15 +42,15 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <aside className="hidden lg:block">
         <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Setup</p>
         <SetupStepper items={items} current={step} />
-        <Link href="/" className="mt-6 block px-3 text-sm text-muted-foreground hover:text-foreground">Finish later</Link>
+        <Link href="/" className="mt-4 flex h-9 items-center rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground">Finish later</Link>
       </aside>
       <div className="min-w-0 space-y-6">
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground lg:hidden">
             <span>Step {index + 1} of {KEYS.length}</span>
-            <Link href="/" className="hover:text-foreground">Finish later</Link>
+            <Link href="/" className="-mr-2 inline-flex h-8 items-center rounded-full px-2 hover:bg-foreground/[0.06] hover:text-foreground">Finish later</Link>
           </div>
-          <Progress value={((index + 1) / KEYS.length) * 100} className="lg:hidden" />
+          <Progress value={((index + 1) / KEYS.length) * 100} className="lg:hidden" label="Setup progress" />
           <h1 className="text-3xl font-semibold tracking-tight">{meta.title}</h1>
           <p className="text-sm text-muted-foreground">{meta.blurb}</p>
         </div>
@@ -74,11 +74,11 @@ function Welcome({ firstStep }: { firstStep: SetupStepKey }) {
           { icon: Inbox, tone: "tone-sky", title: "Alert e-mails", text: "Connect the mailbox that gets BC Bid, Bonfire and other alerts (read-only)." },
           { icon: MailCheck, tone: "tone-violet", title: "Sending", text: "Optional: send e-mail bids after approval, and get told when a bid needs you." },
         ].map((c, i) => (
-          <Card key={c.title} className={`lift group animate-rise tone-wash space-y-2 p-4 ${c.tone}`} style={{ "--i": i + 1 } as React.CSSProperties}>
+          <li key={c.title} className={`glass lift group animate-rise tone-wash space-y-2 rounded-2xl p-4 ${c.tone}`} style={{ "--i": i + 1 } as React.CSSProperties}>
             <span className="tone-icon grid size-10 place-items-center rounded-xl"><c.icon className="size-5" aria-hidden /></span>
             <p className="font-medium">{c.title}</p>
             <p className="text-sm text-muted-foreground">{c.text}</p>
-          </Card>
+          </li>
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
@@ -167,7 +167,7 @@ async function Step({ step, next, back, sampleBids, doneCount, items }: { step: 
               <ul className="space-y-1 text-sm">
                 {open.map((i) => (
                   <li key={i.key}>
-                    <Link href={href(i.key)} className="text-primary underline-offset-4 hover:underline">{i.title}</Link>
+                    <Link href={href(i.key)} className="font-medium text-primary underline underline-offset-4">{i.title}</Link>
                     <span className="text-muted-foreground"> — {i.key === "company" ? "letters would still carry sample details; fill this in before you approve a real bid." : i.optional ? "optional; you can do it later in Company Profile & Rules." : "not saved yet."}</span>
                   </li>
                 ))}

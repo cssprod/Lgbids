@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Bot, Clock, FolderInput, Mail, PlugZap } from "lucide-react";
+import { Bot, ChevronRight, Clock, FolderInput, Mail, PlugZap } from "lucide-react";
 import { testSourceAction, toggleSourceAction } from "@/app/actions";
 import { ActionButton } from "@/components/action-button";
 import { Badge } from "@/components/ui/badge";
@@ -44,27 +44,27 @@ export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp, mai
             <p className="flex gap-2"><Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> {smtp ? "E-mail sending is set up." : "E-mail sending not set up; e-mail bids are downloaded and sent by you."}</p>
           </div>
           <p className="text-xs text-muted-foreground">
-            <Link href="/profile?tab=connections" className="font-medium text-primary underline-offset-4 hover:underline">Change the mailbox, sending, schedule or AI reader in Connections</Link>.
+            <Link href="/profile?tab=connections" className="font-medium text-primary underline underline-offset-4">Change the mailbox, sending, schedule or AI reader in Connections</Link>.
           </p>
           <ul className="divide-y overflow-hidden rounded-2xl border bg-card/40">
             {sources.map((s) => {
               const st = STATUS[s.lastStatus] ?? STATUS.never;
               return (
-                <li key={s.key} className="grid gap-2 px-3 py-3 transition-colors hover:bg-foreground/[0.03] sm:grid-cols-[auto_1fr_auto] sm:items-center">
+                <li key={s.key} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 px-3 py-3 transition-colors hover:bg-foreground/[0.03] sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:px-4">
                   <Switch checked={s.enabled} aria-label={`${s.enabled ? "Turn off" : "Turn on"} ${s.name}`} onCheckedChange={(v) => start(async () => { await toggleSourceAction(s.key, v); router.refresh(); })} />
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="font-medium">{s.name}</span>
                       <Badge variant="tone" className={SOURCE_KIND_TONE[s.kind] ?? "tone-slate"}>{KIND[s.kind] ?? s.kind}</Badge>
                       {s.enabled && <Badge variant={st.variant}>{st.label}</Badge>}
                       {s.enabled && s.failingSince && <span className="text-xs text-destructive">failing since {when(s.failingSince)}</span>}
                     </div>
-                    <p className="text-xs text-muted-foreground">{s.lastMessage ? `${when(s.lastRunAt)} — ${s.lastMessage}` : s.notes}</p>
-                    {s.lastMessage && <p className="text-xs text-muted-foreground/80">{s.notes}</p>}
+                    <p className="text-xs text-foreground/80">{s.lastMessage ? `${when(s.lastRunAt)} — ${s.lastMessage}` : s.notes}</p>
+                    {s.lastMessage && <p className="text-xs text-muted-foreground">{s.notes}</p>}
                   </div>
-                  <ActionButton action={testSourceAction.bind(null, s.key)} variant="outline" size="sm" pendingLabel="Testing…" showMessage={false}>
+                  <div className="col-start-2 sm:col-start-3"><ActionButton action={testSourceAction.bind(null, s.key)} variant="outline" size="sm" pendingLabel="Testing…" showMessage={false}>
                     <PlugZap aria-hidden /> Test
-                  </ActionButton>
+                  </ActionButton></div>
                 </li>
               );
             })}
@@ -75,14 +75,17 @@ export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp, mai
       <Card>
         <CardHeader><CardTitle className="text-base">Recent checks</CardTitle></CardHeader>
         <CardContent>
-          <ul className="space-y-2 text-sm">
+          <ul className="space-y-1 text-sm">
             {runs.map((r) => (
               <li key={r.id}>
-                <details>
-                  <summary className="cursor-pointer">
-                    {when(r.startedAt)} · {r.trigger} · <span className={r.status === "failed" ? "text-destructive" : r.status === "partial" ? "text-warning" : ""}>{r.status}</span> · {r.found} notices, {r.added} new, {r.drafted} drafted
+                <details className="group/d">
+                  <summary className="-mx-2 flex cursor-pointer list-none items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-foreground/[0.05]">
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-open/d:rotate-90" aria-hidden />
+                    <span>
+                    {when(r.startedAt)} · {r.trigger} · <span className={r.status === "failed" ? "font-medium text-destructive" : r.status === "partial" ? "tone-amber tone-text font-medium" : ""}>{r.status}</span> · {r.found} notices, {r.added} new, {r.drafted} drafted
+                    </span>
                   </summary>
-                  <pre className="mt-1 whitespace-pre-wrap rounded bg-muted p-2 text-xs text-muted-foreground">{r.log || "No details."}</pre>
+                  <pre className="mt-1 ml-6 whitespace-pre-wrap break-words rounded-xl bg-foreground/[0.05] p-3 text-xs text-muted-foreground">{r.log || "No details."}</pre>
                 </details>
               </li>
             ))}

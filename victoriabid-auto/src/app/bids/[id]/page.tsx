@@ -74,8 +74,8 @@ export default async function BidPage({ params }: { params: Promise<{ id: string
   };
 
   return (
-    <div className="space-y-4 pb-24">
-      <Link href="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+    <div className="space-y-4 pb-28">
+      <Link href="/" className="-ml-2 inline-flex h-9 items-center gap-1 rounded-full px-2 text-sm transition-colors hover:bg-foreground/[0.06] text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden /> Approval Queue
       </Link>
       <TenderWatch initial={await liveStatus(id)} tenderId={id} />

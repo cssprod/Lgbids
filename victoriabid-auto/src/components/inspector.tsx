@@ -214,9 +214,9 @@ export function Inspector(props: InspectorProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <ScoreRing score={tender.score} decision={tender.decision} size={64} />
-        <div className="min-w-[14rem] flex-1">
+        <div className="min-w-0 flex-1 basis-56">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight">Bid Package <span className="text-gradient">Inspector</span></h1>
             <DecisionBadge decision={tender.decision} />
@@ -274,8 +274,8 @@ export function Inspector(props: InspectorProps) {
           )}
           {pkg && pkg.status === "draft" && (
             <p className="text-xs text-muted-foreground">
-              Preview: <a className="text-primary hover:underline" href={`/api/packages/${pkg.id}/pdf`} target="_blank" rel="noreferrer">draft PDF</a> ·{" "}
-              <a className="text-primary hover:underline" href={`/api/packages/${pkg.id}/zip`}>draft ZIP</a> (marked DRAFT until approved)
+              Preview: <a className="font-medium text-primary underline underline-offset-4" href={`/api/packages/${pkg.id}/pdf`} target="_blank" rel="noreferrer">draft PDF</a> ·{" "}
+              <a className="font-medium text-primary underline underline-offset-4" href={`/api/packages/${pkg.id}/zip`}>draft ZIP</a> (marked DRAFT until approved)
             </p>
           )}
         </div>
@@ -296,11 +296,11 @@ export function Inspector(props: InspectorProps) {
             </div>
             <div className="flex gap-2">
               <ActionButton action={() => passAction(tender.id)} variant="outline" showMessage={false}>
-                <Archive aria-hidden /> Pass<span className="hidden sm:inline"> / Archive</span>
+                <Archive aria-hidden /> <span>Pass<span className="hidden sm:inline"> / Archive</span></span>
               </ActionButton>
               {pkg && (
                 <Button onClick={() => setApproveOpen(true)} disabled={saving || pkg.status !== "draft"} size="default">
-                  <Lock aria-hidden /> Approve<span className="hidden sm:inline"> &amp; Finalize Bid</span>
+                  <Lock aria-hidden /> <span>Approve<span className="hidden sm:inline"> &amp; Finalize Bid</span></span>
                 </Button>
               )}
             </div>

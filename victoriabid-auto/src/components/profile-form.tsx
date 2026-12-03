@@ -27,10 +27,10 @@ function Field({ label, name, hint, className, ...rest }: { label: string; name:
 
 function Checks({ name, options, selected }: { name: string; options: Record<string, string>; selected: string[] }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
+    <div className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
       {Object.entries(options).map(([key, label]) => (
-        <label key={key} className="flex items-center gap-2 text-sm">
-          <Checkbox name={name} value={key} defaultChecked={selected.includes(key)} /> {label}
+        <label key={key} className="flex items-start gap-2 text-sm leading-snug">
+          <Checkbox name={name} value={key} defaultChecked={selected.includes(key)} className="mt-0.5" /> {label}
         </label>
       ))}
     </div>

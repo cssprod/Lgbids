@@ -43,15 +43,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Company Profile <span className="text-gradient">&amp; Rules</span></h1>
         <p className="mt-1 text-sm text-muted-foreground">Everything the system uses to find, score, price, write and send your bids.</p>
       </div>
-      <nav aria-label="Profile sections" className="-mx-4 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
-        <ul className="glass flex w-max min-w-max gap-1 rounded-full p-1">
+      <nav aria-label="Profile sections">
+        <ul className="glass grid grid-cols-2 gap-1 rounded-3xl p-1 sm:flex sm:w-max sm:rounded-full">
           {TABS.map((t) => (
             <li key={t.key}>
               <Link
                 href={t.key === "company" ? "/profile" : `/profile?tab=${t.key}`}
                 aria-current={tab === t.key ? "page" : undefined}
                 scroll={false}
-                className={cn("group inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium transition-all duration-300", t.tone, tab === t.key ? "tone-chip border shadow-sm" : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground")}
+                className={cn("group flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-transparent px-3.5 text-sm sm:h-9 font-medium transition-all duration-300", t.tone, tab === t.key ? "tone-chip shadow-sm" : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground")}
               >
                 <t.icon className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-110" aria-hidden /> {t.label}
               </Link>
@@ -109,7 +109,7 @@ async function SourcesTab() {
   ]);
   return (
     <div className="space-y-4">
-      <LiveCheck initial={live}>
+      <LiveCheck initial={live} align="center">
         <p className="max-w-2xl text-sm text-muted-foreground">This page updates on its own while a check runs.</p>
       </LiveCheck>
       <SourcesPanel

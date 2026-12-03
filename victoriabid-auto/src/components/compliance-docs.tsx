@@ -49,7 +49,7 @@ export function ComplianceDocs({ docs }: { docs: Doc[] }) {
         </ul>
         <form
           ref={form}
-          className="grid items-end gap-3 sm:grid-cols-[1fr_12rem_10rem_auto]"
+          className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_15rem_10rem_auto]"
           onSubmit={(e) => {
             e.preventDefault();
             const body = new FormData(e.currentTarget);

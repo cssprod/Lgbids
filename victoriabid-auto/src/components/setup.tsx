@@ -35,7 +35,7 @@ export function SetupChecklist({ items, sampleBids }: { items: ChecklistItem[]; 
             {done} of {steps.length} done.{sampleBids > 0 ? ` The ${sampleBids} sample bids below are for practice and are cleared at the last step.` : ""}
           </p>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <Link href={stepHref(next.key)} className={buttonVariants({ size: "sm" })}>
             {done === 0 ? "Start setup" : "Continue setup"} <ArrowRight className="hover-nudge" aria-hidden />
           </Link>
@@ -44,7 +44,7 @@ export function SetupChecklist({ items, sampleBids }: { items: ChecklistItem[]; 
           </Button>
         </div>
       </div>
-      <Progress value={(done / steps.length) * 100} className="mt-3" />
+      <Progress value={(done / steps.length) * 100} className="mt-3" label="Setup progress" />
       <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
         {steps.map((i) => (
           <li key={i.key}>
@@ -69,7 +69,7 @@ export function SetupStepper({ items, current }: { items: ChecklistItem[]; curre
           <Link
             href={stepHref(i.key)}
             aria-current={i.key === current ? "step" : undefined}
-            className={cn("flex items-center gap-3 rounded-full px-3 py-2 text-sm transition-all duration-200", i.key === current ? "glass font-medium text-foreground" : "text-muted-foreground hover:translate-x-1 hover:bg-foreground/[0.05] hover:text-foreground")}
+            className={cn("flex min-h-10 items-center gap-3 rounded-2xl px-3 py-2 text-sm transition-all duration-200", i.key === current ? "glass font-medium text-foreground" : "text-muted-foreground hover:translate-x-1 hover:bg-foreground/[0.05] hover:text-foreground")}
           >
             <span className="grid size-5 place-items-center">{i.done || i.skipped ? <StepIcon item={i} /> : <span className="text-xs tabular-nums">{n + 1}</span>}</span>
             <span className="min-w-0">{i.title}{i.optional && <span className="ml-1 text-xs font-normal text-muted-foreground">(optional)</span>}</span>

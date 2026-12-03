@@ -255,7 +255,7 @@ export function NoticeSettings({ view, profileEmail, status, next, setupStep }: 
         <div>
           <Field label="Address of this app" name="appUrl" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://127.0.0.1:3000" hint="Puts a link to each bid in the e-mails." spellCheck={false} />
           {!url && origin && (
-            <button type="button" className="mt-1 text-xs font-medium text-primary underline-offset-4 hover:underline" onClick={() => setUrl(origin)}>
+            <button type="button" className="-ml-2 mt-0.5 inline-flex h-8 items-center rounded-full px-2 text-xs font-medium text-primary underline underline-offset-4 transition-colors hover:bg-foreground/[0.06]" onClick={() => setUrl(origin)}>
               Use {origin}
             </button>
           )}

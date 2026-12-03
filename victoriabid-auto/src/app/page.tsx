@@ -77,38 +77,38 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
           <AlertTriangle className="tone-text mt-0.5 size-4 shrink-0" aria-hidden />
           <p>
             You are looking at <strong>sample tenders and a sample company profile</strong>. Enter your real company details, rates and certifications in{" "}
-            <Link href="/setup" className="font-medium text-primary underline-offset-4 hover:underline">the setup guide</Link> (or Company Profile &amp; Rules), then clear the sample bids. Letters only ever state what your profile says.
+            <Link href="/setup" className="font-medium text-primary underline underline-offset-4">the setup guide</Link> (or Company Profile &amp; Rules), then clear the sample bids. Letters only ever state what your profile says.
           </p>
         </div>
       )}
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <ul aria-label="At a glance" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {tiles.map((s, i) => {
           const inner = (
             <>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-xs font-medium text-muted-foreground">{s.label}</dt>
+                <p className="text-xs font-medium text-muted-foreground">{s.label}</p>
                 <span className="tone-icon grid size-8 shrink-0 place-items-center rounded-xl"><s.icon className="size-4" aria-hidden /></span>
               </div>
-              <dd className="tone-text mt-2 text-2xl font-semibold tabular-nums tracking-tight">{s.node}</dd>
+              <p className="tone-text mt-2 text-xl font-semibold leading-8 tabular-nums tracking-tight sm:text-2xl">{s.node}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">{s.hint}</p>
             </>
           );
           return (
-            <div key={s.label} className={cn("glass lift group animate-rise tone-wash rounded-2xl", s.tone)} style={{ "--i": i } as React.CSSProperties}>
-              {s.href ? <Link href={s.href} className="block p-4">{inner}</Link> : <div className="p-4">{inner}</div>}
-            </div>
+            <li key={s.label} className={cn("glass lift group animate-rise tone-wash rounded-2xl", s.tone)} style={{ "--i": i } as React.CSSProperties}>
+              {s.href ? <Link href={s.href} className="block h-full rounded-2xl p-4">{inner}</Link> : <div className="p-4">{inner}</div>}
+            </li>
           );
         })}
-        <div className={cn("glass lift group animate-rise tone-wash col-span-2 rounded-2xl p-4 lg:col-span-1", nextClosing ? urgencyTone(nextClosing.getTime() - Date.now()) : "tone-slate")} style={{ "--i": 4 } as React.CSSProperties}>
+        <li className={cn("glass lift group animate-rise tone-wash col-span-2 min-w-0 rounded-2xl p-4 lg:col-span-1", nextClosing ? urgencyTone(nextClosing.getTime() - Date.now()) : "tone-slate")} style={{ "--i": 4 } as React.CSSProperties}>
           <div className="flex items-center justify-between gap-2">
-            <dt className="text-xs font-medium text-muted-foreground">Next deadline</dt>
+            <p className="text-xs font-medium text-muted-foreground">Next deadline</p>
             <span className="tone-icon grid size-8 shrink-0 place-items-center rounded-xl"><Timer className="size-4" aria-hidden /></span>
           </div>
-          <dd className="tone-text mt-2">{nextClosing ? <DeadlineClock closingAt={nextClosing.toISOString()} /> : <span className="text-2xl font-semibold">None</span>}</dd>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">{nextTender ? <Link href={`/bids/${nextTender.id}`} className="hover:text-foreground hover:underline">{nextTender.title}</Link> : "No open bids with a closing time"}</p>
-        </div>
-      </dl>
+          <p className="tone-text mt-2 flex h-8 items-center">{nextClosing ? <DeadlineClock closingAt={nextClosing.toISOString()} /> : <span className="text-2xl font-semibold">None</span>}</p>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">{nextTender ? <Link href={`/bids/${nextTender.id}`} title={nextTender.title} className="hover:text-foreground hover:underline">{nextTender.title}</Link> : "No open bids with a closing time"}</p>
+        </li>
+      </ul>
 
       <section aria-labelledby="ready-h" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
@@ -163,16 +163,20 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between gap-6 border-t pt-3 lg:border-0 lg:pt-0">
-                    <dl className="grid grid-cols-2 gap-x-6 gap-y-0.5 text-right">
-                      <dt className="text-xs text-muted-foreground">Bid price</dt>
-                      <dt className="text-xs text-muted-foreground">Margin</dt>
-                      <dd className="text-lg font-semibold tabular-nums">{cad(pkg.totalPrice)}</dd>
-                      <dd className="text-lg font-semibold tabular-nums text-success">{pkg.marginPct}%</dd>
-                      <dd className="text-xs text-muted-foreground">{pkg.pricingSheet && pkg.pricingSheet.years > 1 ? `${pkg.pricingSheet.years} yrs · ${cad(pkg.pricingSheet.annualPrice)}/yr` : "single year"}</dd>
-                      <dd className="text-xs text-muted-foreground">{cad(profit)} profit</dd>
+                  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-3 lg:flex-nowrap lg:border-0 lg:pt-0">
+                    <dl className="flex gap-6 text-left lg:text-right">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Bid price</dt>
+                        <dd className="text-lg font-semibold leading-7 tabular-nums">{cad(pkg.totalPrice)}</dd>
+                        <dd className="whitespace-nowrap text-xs text-muted-foreground">{pkg.pricingSheet && pkg.pricingSheet.years > 1 ? `${pkg.pricingSheet.years} yrs · ${cad(pkg.pricingSheet.annualPrice)}/yr` : "single year"}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Margin</dt>
+                        <dd className="text-lg font-semibold leading-7 tabular-nums text-success">{pkg.marginPct}%</dd>
+                        <dd className="whitespace-nowrap text-xs text-muted-foreground">{cad(profit)} profit</dd>
+                      </div>
                     </dl>
-                    <Link href={`/bids/${t.id}`} className={buttonVariants({ size: "default" })}>
+                    <Link href={`/bids/${t.id}`} className={cn(buttonVariants({ size: "default" }), "w-full shrink-0 min-[30rem]:w-auto")}>
                       Review &amp; Approve <ArrowRight className="hover-nudge" aria-hidden />
                     </Link>
                   </div>
@@ -209,7 +213,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
 
       <section aria-labelledby="others-h">
         <details className="glass group/d overflow-hidden rounded-2xl">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 text-sm hover:bg-foreground/[0.04]">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-3.5 text-sm hover:bg-foreground/[0.04]">
             <span id="others-h" className="flex items-center gap-2 font-medium"><ChevronRight className="size-4 text-muted-foreground transition-transform duration-300 group-open/d:rotate-90" aria-hidden /> Scored below your threshold ({others.length})</span>
             <span className="text-xs text-muted-foreground">{filteredCount} other notice{filteredCount === 1 ? "" : "s"} filtered out as not grounds work</span>
           </summary>

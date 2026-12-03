@@ -78,7 +78,7 @@ export function TopBar({ signOut = false }: { signOut?: boolean }) {
         <Link href="/" className="group flex shrink-0 items-center gap-2 rounded-full pr-1 font-semibold tracking-tight" aria-label="VictoriaBid Auto, home">
           <Brand />
         </Link>
-        <nav ref={nav} aria-label="Main" className="relative flex flex-1 items-center justify-center gap-0.5 text-sm sm:justify-start lg:justify-center">
+        <nav ref={nav} aria-label="Main" className="relative flex min-w-0 flex-1 items-center justify-center gap-0.5 text-sm sm:justify-start lg:justify-center">
           {pill && (
             <span
               aria-hidden
@@ -102,10 +102,10 @@ export function TopBar({ signOut = false }: { signOut?: boolean }) {
                 )}
               >
                 <l.icon className={cn("size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-110", isActive && "tone-text")} aria-hidden />
-                <span className="hidden md:inline">{l.label}</span>
-                <span className="sr-only md:hidden">{l.long}</span>
+                <span className="hidden lg:inline">{l.label}</span>
+                <span className="sr-only lg:hidden">{l.long}</span>
                 {count > 0 && (
-                  <span key={count} className={cn("animate-pop grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums", l.key === "sources" ? "bg-destructive text-white" : "tone-icon")}>
+                  <span key={count} className={cn("animate-pop shrink-0 grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums", l.key === "sources" ? "bg-destructive text-white" : "tone-icon")}>
                     {count}
                     <span className="sr-only">{l.key === "sources" ? " sources failing" : " ready for approval"}</span>
                   </span>
@@ -121,7 +121,7 @@ export function TopBar({ signOut = false }: { signOut?: boolean }) {
             className={cn("glass group hidden h-10 shrink-0 items-center gap-2 rounded-full px-3 text-xs font-medium transition-transform duration-200 hover:scale-[1.03] sm:inline-flex", failing && !running ? "tone-amber" : "tone-emerald")}
           >
             {running ? <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden /> : <span className="live-dot" aria-hidden />}
-            <span className="tone-text">{running ? "Checking…" : failing ? `${failing} source${failing === 1 ? "" : "s"} failing` : "Live"}</span>
+            <span className="tone-text hidden lg:inline">{running ? "Checking…" : failing ? `${failing} source${failing === 1 ? "" : "s"} failing` : "Live"}</span>
             {!running && status.run && now !== null && <span className="hidden text-muted-foreground xl:inline">· checked {ago(status.run.startedAt, now)}</span>}
           </Link>
         )}

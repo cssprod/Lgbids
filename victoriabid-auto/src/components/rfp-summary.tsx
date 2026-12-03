@@ -53,7 +53,7 @@ export function RfpSummary({ tender, pkg, locked, onAcknowledge }: Pick<Inspecto
             {x.sites.length > 0 && <><dt className="text-muted-foreground">Sites</dt><dd>{x.sites.join(", ")}</dd></>}
           </dl>
           {tender.url && (
-            <a href={tender.url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm text-primary hover:underline">
+            <a href={tender.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex h-9 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline">
               Open the notice <ExternalLink className="size-3.5" aria-hidden />
             </a>
           )}
@@ -84,7 +84,7 @@ export function RfpSummary({ tender, pkg, locked, onAcknowledge }: Pick<Inspecto
                   <span className="font-medium">{f.label}</span>
                   <span className="tabular-nums text-muted-foreground">{f.points}/{f.max}</span>
                 </div>
-                <Progress value={(f.points / f.max) * 100} className="mt-1" indicatorClassName={f.points / f.max >= 0.75 ? "from-success to-success" : f.points / f.max >= 0.45 ? "from-warning to-warning" : "from-destructive to-destructive"} />
+                <Progress value={(f.points / f.max) * 100} label={f.label} className="mt-1" indicatorClassName={f.points / f.max >= 0.75 ? "from-success to-success" : f.points / f.max >= 0.45 ? "from-warning to-warning" : "from-destructive to-destructive"} />
                 <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">{f.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
               </div>
             ))}
@@ -181,7 +181,7 @@ function Documents({ tenderId, documents }: { tenderId: string; documents: Inspe
             <option value="addendum">Addendum</option>
             <option value="form">Bid form</option>
           </Select>
-          <input ref={input} type="file" accept=".pdf,.txt,application/pdf,text/plain" className="sr-only" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+          <input ref={input} type="file" aria-label="Document file" tabIndex={-1} accept=".pdf,.txt,application/pdf,text/plain" className="sr-only" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
           <Button variant="outline" size="sm" onClick={() => input.current?.click()} disabled={pending}>
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Paperclip aria-hidden />} {pending ? "Reading…" : "Add document"}
           </Button>

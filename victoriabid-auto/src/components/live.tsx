@@ -165,7 +165,7 @@ export function RunPanel({ run, onClose }: { run: RunSnapshot; onClose?: () => v
           </Button>
         )}
       </div>
-      <Progress value={percent(run)} active={running} className="mt-3" indicatorClassName={cn(!running && run.status === "failed" && "from-destructive to-destructive")} />
+      <Progress value={percent(run)} active={running} label="Check progress" className="mt-3" indicatorClassName={cn(!running && run.status === "failed" && "from-destructive to-destructive")} />
       {p && p.sources.length > 0 && (
         <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2" aria-live="polite">
           {p.sources.map((s) => (
@@ -191,7 +191,7 @@ export function RunPanel({ run, onClose }: { run: RunSnapshot; onClose?: () => v
  * "Check for new bids" with live progress. Keeps the page current: new bids,
  * finished checks and changes made elsewhere appear without reloading.
  */
-export function LiveCheck({ initial, children, lastCheckLine = true }: { initial: LiveStatus; children?: React.ReactNode; lastCheckLine?: boolean }) {
+export function LiveCheck({ initial, children, lastCheckLine = true, align = "end" }: { initial: LiveStatus; children?: React.ReactNode; lastCheckLine?: boolean; align?: "end" | "center" }) {
   const live = useLive();
   const status = live?.status ?? initial;
   const signedOut = live?.signedOut ?? false;
@@ -224,9 +224,9 @@ export function LiveCheck({ initial, children, lastCheckLine = true }: { initial
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className={cn("flex flex-wrap justify-between gap-4", align === "center" ? "items-center" : "items-end")}>
         <div className="min-w-0">{children}</div>
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex flex-col items-start gap-1 sm:items-end">
           <Button
             disabled={pending || running}
             onClick={() =>
