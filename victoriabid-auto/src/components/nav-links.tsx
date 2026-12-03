@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Inbox, Settings2 } from "lucide-react";
+import { Inbox, LogOut, Settings2 } from "lucide-react";
+import { logoutAction } from "@/app/login/actions";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -10,10 +11,11 @@ const LINKS = [
   { href: "/profile", label: "Company Profile & Rules", short: "Profile", icon: Settings2, match: (p: string) => p.startsWith("/profile") },
 ];
 
-export function NavLinks() {
+export function NavLinks({ signOut = false }: { signOut?: boolean }) {
   const path = usePathname();
+  if (path === "/login") return null;
   return (
-    <nav aria-label="Main" className="flex items-center gap-1 text-sm">
+    <nav aria-label="Main" className="flex flex-1 items-center gap-1 text-sm">
       {LINKS.map((l) => {
         const active = l.match(path);
         return (
@@ -29,6 +31,13 @@ export function NavLinks() {
           </Link>
         );
       })}
+      {signOut && (
+        <form action={logoutAction} className="ml-auto">
+          <button type="submit" className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 font-medium text-muted-foreground transition-colors hover:text-foreground">
+            <LogOut className="size-4" aria-hidden /> <span className="hidden sm:inline">Sign out</span><span className="sr-only sm:hidden">Sign out</span>
+          </button>
+        </form>
+      )}
     </nav>
   );
 }

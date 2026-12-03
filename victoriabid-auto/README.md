@@ -12,7 +12,7 @@ npx prisma db push
 npm run dev
 ```
 
-Open http://localhost:3000. About two seconds after start-up the first check runs and the queue fills with **sample tenders** (invented documents from real Greater Victoria buyers, labelled "Sample") under a **sample company profile**. Replace the profile with your own in *Company Profile & Rules* and turn the sample source off.
+Open http://127.0.0.1:3000 (the app listens on this computer only; see *Run on a server* to open it up safely). About two seconds after start-up the first check runs and the queue fills with **sample tenders** (invented documents from real Greater Victoria buyers, labelled "Sample") under a **sample company profile**. Replace the profile with your own in *Company Profile & Rules* and turn the sample source off.
 
 Requires Node.js 22+. No database server, no API keys. Everything optional is listed in `.env.example`.
 
@@ -67,9 +67,40 @@ The database schema is `prisma/schema.prisma` (SQLite by default; change the pro
 | Bonfire portals (Victoria, Saanich, Central/North Saanich, UVic) | **Alert e-mails.** Bonfire's robots.txt disallows automated reading |
 | CivicInfo BC (Langford, Colwood, Sooke, View Royal...) | Off: Cloudflare bot check. Subscribe to its e-mail notices and use the alerts inbox |
 
-Save alert e-mails as `.eml` files into `alerts-inbox/` (or set `ALERTS_DIR`). Each run files them under the right buyer (SD61, UVic, Island Health...) and moves them to `alerts-inbox/processed/`. Links in the e-mails are never opened. Portal notices arrive without documents: download the RFP from the portal and add it in the Inspector; it is read and the package re-priced straight away.
+### Alert e-mails, hands-free
+
+Set `IMAP_URL` and every run reads new BC Bid / Bonfire / CivicInfo alerts straight from your mailbox:
+
+```bash
+# Gmail: turn on 2-step verification, create an app password, and use it here (not your normal password).
+IMAP_URL="imaps://you%40gmail.com:abcd%20efgh%20ijkl%20mnop@imap.gmail.com:993"
+IMAP_FOLDER="Bid alerts"      # optional: a folder or Gmail label (default INBOX)
+IMAP_LOOKBACK_DAYS=14          # optional: how far back the first run looks
+```
+
+The folder is opened **read-only**: nothing is marked as read, moved or deleted, and only messages whose sender mentions BC Bid, Bonfire/Euna or CivicInfo are downloaded. The app remembers the last message it read, so each alert is processed once. *Test* on the Profile page signs in and counts the alerts it can see.
+
+Without a mailbox, save alert e-mails as `.eml` files into `alerts-inbox/` (or set `ALERTS_DIR`); both can be used together. Each run files them under the right buyer (SD61, UVic, Island Health...) and moves them to `alerts-inbox/processed/`. Links in the e-mails are never opened. Portal notices arrive without documents: download the RFP from the portal and add it in the Inspector; it is read and the package re-priced straight away.
 
 VictoriaBid Auto never logs into portals, never works around robots.txt or bot checks, and never uploads to a portal for you. Portal and hard-copy bids are approved into a ready-to-upload package with step-by-step instructions.
+
+## Run on a server
+
+With no password the app is open to anyone who can reach it, so it listens on `127.0.0.1` only. To use it from other devices or host it, set `APP_PASSWORD`: every page, download and action then needs a sign-in (30-day cookie; changing the password signs everyone out).
+
+**Docker** (database and alert folder live in the `/data` volume; the container refuses to start without `APP_PASSWORD`):
+
+```bash
+docker build -t victoriabid-auto .
+docker run -d --name victoriabid -p 3000:3000 \
+  -e APP_PASSWORD='choose-a-long-password' \
+  -e IMAP_URL='imaps://...' -e SMTP_URL='smtps://...' -e SMTP_FROM='Your Company <you@gmail.com>' \
+  -v victoriabid-data:/data --restart unless-stopped victoriabid-auto
+```
+
+Put it behind HTTPS (Caddy, nginx, or your host's proxy) before using it over the internet; the sign-in cookie is marked secure when the proxy sends `X-Forwarded-Proto: https` (or set `COOKIE_SECURE=1`). Back up the volume (`/data/victoriabid.db`) like any other business record.
+
+**Without Docker:** `npm run build`, then `APP_PASSWORD=... npx next start -H 0.0.0.0`.
 
 ## Honest limits
 
@@ -77,3 +108,4 @@ VictoriaBid Auto never logs into portals, never works around robots.txt or bot c
 - The rule-based reader handles typical municipal RFP wording. Unusual layouts, scanned PDFs (no text layer) and tables may be missed; the Inspector shows exactly what was extracted, and the optional AI reader (`AI_EXTRACTION=1` + `ANTHROPIC_API_KEY`) handles harder documents. RFP text is sent to the Claude API only when you turn that on.
 - Letters state only what your profile says. Leave a field blank and it stays out of the letter.
 - Drive times are estimated from municipality centres, not routed.
+- Portal alert e-mails carry a title, buyer, reference and closing date, not the documents, so those bids are scored on less information until you add the RFP in the Inspector.

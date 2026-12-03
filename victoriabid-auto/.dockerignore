@@ -1,0 +1,11 @@
+node_modules
+.next
+src/generated
+prisma/*.db
+prisma/*.db-journal
+alerts-inbox
+.env
+*.tsbuildinfo
+AGENTS.md
+Dockerfile
+.dockerignore

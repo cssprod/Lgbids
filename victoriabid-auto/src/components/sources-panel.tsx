@@ -24,7 +24,7 @@ const KIND: Record<string, string> = { sample: "Sample data", rss: "RSS feed", h
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-CA", { timeZone: "America/Vancouver", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "never");
 
-export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp }: { sources: Source[]; runs: Run[]; alertsDir: string; schedule: string; ai: boolean; smtp: boolean }) {
+export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp, mailbox }: { sources: Source[]; runs: Run[]; alertsDir: string; schedule: string; ai: boolean; smtp: boolean; mailbox: string | null }) {
   const router = useRouter();
   const [, start] = useTransition();
   return (
@@ -35,9 +35,9 @@ export function SourcesPanel({ sources, runs, alertsDir, schedule, ai, smtp }: {
           <CardDescription>Where tenders come from, and whether each source worked on its last check. Sites that ask automated readers to stay out are never read; their notices arrive as alert e-mails.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4">
             <p className="flex gap-2"><Clock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> {schedule}.</p>
-            <p className="flex gap-2"><FolderInput className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> <span>Alert e-mails (.eml) go in <code className="break-all rounded bg-muted px-1 text-xs">{alertsDir}</code></span></p>
+            <p className="flex gap-2"><FolderInput className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> <span>{mailbox ? <>Alert e-mails are read from {mailbox} (read-only). </> : "No alert mailbox set up (IMAP_URL); "}{mailbox ? "Saved" : "save"} .eml files can also go in <code className="break-all rounded bg-muted px-1 text-xs">{alertsDir}</code></span></p>
             <p className="flex gap-2"><Bot className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> {ai ? "AI document reader on (Claude API)." : "Rule-based document reader (AI reader off)."}</p>
             <p className="flex gap-2"><Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> {smtp ? "E-mail sending is set up." : "E-mail sending not set up; e-mail bids are downloaded and sent by you."}</p>
           </div>

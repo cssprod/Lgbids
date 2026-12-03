@@ -166,10 +166,22 @@ export async function testSourceAction(key: string): Promise<ActionResult> {
     if (s.kind === "alerts") {
       const { readdir } = await import("node:fs/promises");
       const { ALERTS_DIR } = await import("@/lib/connectors/alerts");
-      const waiting = await readdir(ALERTS_DIR).then((f) => f.filter((x) => x.endsWith(".eml")).length).catch(() => 0);
+      const { defaultMailbox } = await import("@/lib/connectors/intake");
+      const waiting = await readdir(ALERTS_DIR).then((f) => f.filter((x) => x.toLowerCase().endsWith(".eml")).length).catch(() => 0);
+      const mailbox = defaultMailbox();
       status = "ok";
       found = waiting;
-      message = `Alerts inbox ${ALERTS_DIR} is readable; ${waiting} e-mail(s) waiting for the next run.`;
+      message = `Inbox folder is readable; ${waiting} e-mail(s) waiting.`;
+      if (mailbox) {
+        try {
+          const { count } = await mailbox.test(new Date());
+          found += count;
+          message += ` Mailbox connected (read-only); ${count} alert e-mail(s) in the look-back window.`;
+        } catch (error) {
+          status = "error";
+          message += ` Mailbox: ${error instanceof Error ? error.message : String(error)}`;
+        }
+      } else message += " No mailbox set up (IMAP_URL), so alerts must be saved into the folder.";
     } else {
       const connector = connectorFor(s.kind);
       if (!connector) throw new Error("This source has no reader.");

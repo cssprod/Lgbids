@@ -3,6 +3,7 @@ import { aiEnabled } from "@/lib/ai/extract";
 import { ALERTS_DIR } from "@/lib/connectors/alerts";
 import { prisma } from "@/lib/db";
 import { smtpConfigured } from "@/lib/email";
+import { mailboxConfig } from "@/lib/connectors/mailbox";
 import { ensureSources } from "@/lib/pipeline";
 import { getProfile, isSampleProfile } from "@/lib/profile";
 import { scheduleDescription } from "@/lib/scheduler";
@@ -37,7 +38,18 @@ export default async function ProfilePage() {
         schedule={scheduleDescription()}
         ai={aiEnabled()}
         smtp={smtpConfigured()}
+        mailbox={mailboxLabel()}
       />
     </div>
   );
+}
+
+/** "user@host / folder" when the alert mailbox is set up; never shows the password. */
+function mailboxLabel(): string | null {
+  try {
+    const c = mailboxConfig();
+    return c ? `${c.user} on ${c.host}, folder "${c.folder}"` : null;
+  } catch (error) {
+    return error instanceof Error ? error.message : "IMAP_URL could not be read.";
+  }
 }

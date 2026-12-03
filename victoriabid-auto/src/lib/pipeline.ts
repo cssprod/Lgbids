@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import type { Tender } from "@/generated/prisma/client";
 import { aiExtract } from "./ai/extract";
-import { readAlertInbox, type AlertItem } from "./connectors/alerts";
+import type { AlertItem } from "./connectors/alerts";
+import { collectAlerts } from "./connectors/intake";
+import type { MailboxPosition } from "./connectors/mailbox";
 import { connectorFor, DEFAULT_SOURCES } from "./connectors/registry";
 import { prisma } from "./db";
 import { extractRfp } from "./extract";
@@ -135,6 +137,8 @@ function matchesBuyer(item: AlertItem, buyers: string[]) {
   return buyers.some((b) => hay.includes(b.toLowerCase()));
 }
 
+const MAILBOX_POSITION = "alert-mailbox-position";
+
 let running = false;
 
 export async function runIngest(trigger: "schedule" | "manual" | "startup" = "manual") {
@@ -161,8 +165,12 @@ export async function runIngest(trigger: "schedule" | "manual" | "startup" = "ma
     }
 
     const alertSources = sources.filter((s) => s.kind === "alerts");
+    let mailboxPosition: MailboxPosition | null = null;
     if (alertSources.length) {
-      const inbox = await readAlertInbox();
+      const saved = await prisma.appState.findUnique({ where: { key: MAILBOX_POSITION } });
+      const inbox = await collectAlerts({ position: saved ? (JSON.parse(saved.value) as MailboxPosition) : null, now });
+      mailboxPosition = inbox.position;
+      if (inbox.errors.length) failures++;
       const counts = new Map<string, number>();
       // Buyer-specific sources (SD61, UVic...) claim their notices first; the rest go to their portal's source.
       const specific = alertSources.filter((s) => parseJson(StringList, s.buyers, []).length > 0);
@@ -174,12 +182,14 @@ export async function runIngest(trigger: "schedule" | "manual" | "startup" = "ma
         const batch = batches.find((b) => b.sourceKey === owner.key) ?? batches[batches.push({ sourceKey: owner.key, items: [] }) - 1];
         batch.items.push(item);
       }
+      const problems = inbox.errors.length ? ` Problems: ${inbox.errors.join("; ")}` : "";
       for (const s of alertSources) {
         const n = counts.get(s.key) ?? 0;
-        const message = inbox.files === 0 ? "No new alert e-mails in the inbox folder." : `${n} notices from ${inbox.files} new alert e-mail(s).${inbox.errors.length ? ` Unreadable: ${inbox.errors.join("; ")}` : ""}`;
-        await prisma.source.update({ where: { key: s.key }, data: { lastRunAt: now, lastStatus: n > 0 ? "ok" : "empty", lastMessage: message, lastFound: n } });
+        const message = inbox.emails === 0 ? `${inbox.summary}${problems}` : `${n} notice(s) for this source. ${inbox.summary}${problems}`;
+        const status = n > 0 ? "ok" : inbox.errors.length && inbox.emails === 0 ? "error" : "empty";
+        await prisma.source.update({ where: { key: s.key }, data: { lastRunAt: now, lastStatus: status, lastMessage: message, lastFound: n } });
       }
-      log.push(`Alert inbox: ${inbox.items.length} notices from ${inbox.files} e-mail(s).`);
+      log.push(`Alert e-mails: ${inbox.items.length} notices. ${inbox.summary}${problems}`);
     }
 
     for (const batch of batches) {
@@ -194,6 +204,12 @@ export async function runIngest(trigger: "schedule" | "manual" | "startup" = "ma
           log.push(`Could not process "${item.title}": ${error instanceof Error ? error.message : String(error)}`);
         }
       }
+    }
+
+    // Saved only after the notices are stored, so a crash mid-run reads them again next time.
+    if (mailboxPosition) {
+      const value = JSON.stringify(mailboxPosition);
+      await prisma.appState.upsert({ where: { key: MAILBOX_POSITION }, create: { key: MAILBOX_POSITION, value }, update: { value } });
     }
 
     const expired = await prisma.tender.updateMany({ where: { closingAt: { lt: now }, status: { in: ["new", "ranked", "drafted"] } }, data: { status: "expired" } });

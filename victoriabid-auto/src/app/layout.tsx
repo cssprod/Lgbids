@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Sprout } from "lucide-react";
 import { NavLinks } from "@/components/nav-links";
+import { authEnabled } from "@/lib/auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </span>
               <span>VictoriaBid <span className="text-primary">Auto</span></span>
             </Link>
-            <NavLinks />
+            <NavLinks signOut={authEnabled()} />
           </div>
         </header>
         <main id="main" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">

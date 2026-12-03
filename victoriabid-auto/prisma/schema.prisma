@@ -168,3 +168,10 @@ model IngestRun {
   drafted    Int       @default(0)
   log        String    @default("")
 }
+
+/// Small key/value store for app state that is not a setting (e.g. the alert mailbox read position).
+model AppState {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
