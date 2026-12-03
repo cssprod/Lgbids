@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Inspector, type InspectorProps } from "@/components/inspector";
+import { TenderWatch } from "@/components/live";
+import { liveStatus } from "@/lib/live";
 import { CATEGORIES, LOCALITY_BY_KEY } from "@/lib/constants";
 import { prisma } from "@/lib/db";
 import { smtpConfigured } from "@/lib/email";
@@ -65,7 +67,7 @@ export default async function BidPage({ params }: { params: Promise<{ id: string
           approvedAt: pkg.approvedAt?.toISOString() ?? null,
         }
       : null,
-    smtpReady: smtpConfigured(),
+    smtpReady: await smtpConfigured(),
     companyName: profile.companyName,
     threshold: profile.scoreThreshold,
   };
@@ -75,6 +77,7 @@ export default async function BidPage({ params }: { params: Promise<{ id: string
       <Link href="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden /> Approval Queue
       </Link>
+      <TenderWatch initial={await liveStatus(id)} tenderId={id} />
       <Inspector {...props} />
     </div>
   );

@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import { formatLocal } from "./dates";
 import { prisma } from "./db";
 import { smtpConfigured } from "./email";
+import { config } from "./settings";
 import { tenderView } from "./packages";
 import { getProfile, isSampleProfile } from "./profile";
 
@@ -136,7 +137,7 @@ export function buildDigest(all: Notice[], appUrl: string | null, problems: Sour
   if (problems.length) {
     lines.push("SOURCES NOT WORKING (bids from them may be missed)", "");
     for (const p of problems) lines.push(`- ${p.name}: failing since ${formatLocal(p.since)}`, `  ${p.message}`);
-    lines.push(appUrl ? `  Check them on the Profile page: ${appUrl.replace(/\/$/, "")}/profile#sources` : "  Check them on the Profile page (Sources & automation).", "");
+    lines.push(appUrl ? `  Check them on the Profile page: ${appUrl.replace(/\/$/, "")}/profile?tab=sources` : "  Check them on the Profile page (Sources & automation).", "");
   }
   for (const s of SECTIONS) {
     const items = notices.filter((n) => sectionOf(n) === s.kind).sort((a, b) => (a.when?.getTime() ?? Infinity) - (b.when?.getTime() ?? Infinity));
@@ -155,25 +156,28 @@ export function buildDigest(all: Notice[], appUrl: string | null, problems: Sour
 
 /** Where notices go: NOTIFY_EMAIL, else the profile e-mail. Null while the profile is still the sample. */
 export async function noticeRecipient(): Promise<string | null> {
-  if (process.env.NOTIFY_EMAIL) return process.env.NOTIFY_EMAIL;
+  const cfg = await config();
+  if (cfg.NOTIFY_EMAIL) return cfg.NOTIFY_EMAIL;
   const profile = await getProfile();
   return profile.email && !isSampleProfile(profile) ? profile.email : null;
 }
 
-export function noticesEnabled() {
-  return smtpConfigured() && process.env.NOTIFY !== "off";
+export async function noticesEnabled() {
+  const cfg = await config();
+  return !!cfg.SMTP_URL && cfg.NOTIFY !== "off";
 }
 
 async function mail(to: string, subject: string, text: string) {
   const profile = await getProfile();
-  const transport = nodemailer.createTransport(process.env.SMTP_URL);
-  await transport.sendMail({ from: process.env.SMTP_FROM ?? `VictoriaBid Auto <${profile.email}>`, to, subject, text });
+  const cfg = await config();
+  const transport = nodemailer.createTransport(cfg.SMTP_URL);
+  await transport.sendMail({ from: cfg.SMTP_FROM || `VictoriaBid Auto <${profile.email}>`, to, subject, text });
 }
 
 /** Called after every check. Never throws: a failed digest is retried next time. */
 export async function sendDigest(now = new Date()): Promise<string> {
   try {
-    if (!noticesEnabled()) return "E-mail notices off (no SMTP_URL, or NOTIFY=off).";
+    if (!(await noticesEnabled())) return "E-mail notices off (sending not set up, or notices turned off).";
     const to = await noticeRecipient();
     if (!to) return "E-mail notices waiting for your own e-mail address in the profile.";
     const rows = await prisma.tender.findMany({
@@ -195,7 +199,7 @@ export async function sendDigest(now = new Date()): Promise<string> {
     const sources = await prisma.source.findMany({ select: { key: true, name: true, kind: true, enabled: true, failingSince: true, lastMessage: true } });
     const problems = selectSourceProblems(sources, sentKeys, now);
     if (!due.length && !problems.length) return "No new notices to send.";
-    const { subject, text } = buildDigest(due, process.env.APP_URL ?? null, problems);
+    const { subject, text } = buildDigest(due, (await config()).APP_URL ?? null, problems);
     await mail(to, subject, text);
     // Recorded only after the e-mail went out, so a failed send is tried again next check.
     const records = [
@@ -212,7 +216,7 @@ export async function sendDigest(now = new Date()): Promise<string> {
 
 /** Profile page "Send test e-mail". */
 export async function sendTestNotice(): Promise<string> {
-  if (!smtpConfigured()) throw new Error("E-mail sending is not set up. Set SMTP_URL (see README) and restart.");
+  if (!(await smtpConfigured())) throw new Error("E-mail sending is not set up. Add it under Connections first.");
   const to = await noticeRecipient();
   if (!to) throw new Error("Enter your own e-mail address in the profile first (it is still the sample address).");
   await mail(to, "VictoriaBid Auto: test e-mail", "This is a test from VictoriaBid Auto.\n\nBid notices (packages ready to approve, deadlines, site meetings) will arrive at this address.");

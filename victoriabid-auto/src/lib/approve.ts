@@ -36,7 +36,7 @@ export async function approvePackage(packageId: string, opts: ApproveOptions) {
   });
   await prisma.tender.update({ where: { id: pkg.tenderId }, data: { status: "approved" } });
 
-  if (method === "email" && opts.send && smtpConfigured()) {
+  if (method === "email" && opts.send && (await smtpConfigured())) {
     // Mark before sending so a crash mid-send is never retried automatically.
     await prisma.bidPackage.update({ where: { id: packageId }, data: { submission: "email_sending" } });
     try {

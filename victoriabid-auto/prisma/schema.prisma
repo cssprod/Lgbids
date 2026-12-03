@@ -168,6 +168,7 @@ model IngestRun {
   added      Int       @default(0)
   drafted    Int       @default(0)
   log        String    @default("")
+  progress   String    @default("") // RunProgress JSON while (and after) the run works through its sources
 }
 
 /// Small key/value store for app state that is not a setting (e.g. the alert mailbox read position).

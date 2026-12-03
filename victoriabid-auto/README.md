@@ -12,9 +12,9 @@ npx prisma db push
 npm run dev
 ```
 
-Open http://127.0.0.1:3000 (the app listens on this computer only; see *Run on a server* to open it up safely). About two seconds after start-up the first check runs and the queue fills with **sample tenders** (invented documents from real Greater Victoria buyers, labelled "Sample") under a **sample company profile**. Replace the profile with your own in *Company Profile & Rules* and turn the sample source off.
+Open http://127.0.0.1:3000 (the app listens on this computer only; see *Run on a server* to open it up safely). The first visit opens a **setup guide** (`/setup`, about ten minutes): your company, services and rates, service area, insurance and safety documents, the alert mailbox, sending e-mail and notices, then *Finish*, which clears the sample bids and runs the first real check. Every step can be skipped; a checklist on the queue picks up where you left off. Meanwhile the queue is filled with **sample tenders** (invented documents from real Greater Victoria buyers, labelled "Sample") under a **sample company profile**, so you can look around first.
 
-Requires Node.js 22+. No database server, no API keys. Everything optional is listed in `.env.example`.
+Requires Node.js 22+. No database server, no API keys, no `.env` file: connections and schedules are set in the app (*Company Profile & Rules → Connections*). `.env.example` lists the server-side equivalents, which win when set.
 
 | Command | What it does |
 | --- | --- |
@@ -28,7 +28,9 @@ Requires Node.js 22+. No database server, no API keys. Everything optional is li
 
 1. **Approval Queue** (`/`): ranked cards with fit score, bid price, margin, live deadline countdown, site-meeting and compliance badges, and **Review & Approve**. Below: tenders under your threshold, each with its main reason and a **Prepare package anyway** button, plus passed bids with Undo.
 2. **Bid Package Inspector** (`/bids/[id]`): split screen. *Left:* the extracted RFP (reference, closing, submission method, term, sites, area), mandatory site-meeting alert, the score broken down with reasons, compliance status with addendum acknowledgements, the extracted scope, and document upload (adding a PDF re-reads it and re-prices). *Right:* editable pricing (crew, crew-hours per visit, visits, materials, margin slider) and the editable proposal letter (autosaves). *Bottom bar:* **Approve & Finalize Bid** (locks the package, produces the final PDF and ZIP, e-mails it when the bid is e-mail-submitted and SMTP is set up) and **Pass / Archive**.
-3. **Company Profile & Rules** (`/profile`): company details, crew rates, overhead, target margin, escalation, yard location, service radius, drive limit, auto-draft threshold, services, certifications, equipment, insurance, safety and environmental text, master compliance PDFs with expiry dates, and every source with its health and a **Test** button.
+3. **Company Profile & Rules** (`/profile`), in four tabs. *Company & rules:* company details, crew rates, overhead, target margin, escalation, yard location, service radius, drive limit, auto-draft threshold, services, certifications, equipment, insurance, safety and environmental text. *Documents:* master compliance PDFs with expiry dates. *Connections:* alert mailbox, sending e-mail, notice e-mails, check and backup schedule, AI reader, each with Save, **Test connection** and Remove. *Sources & checks:* every source with its health and a **Test** button, and the last checks.
+
+**The pages stay current on their own.** The queue and the Sources tab check for changes every 15 seconds (never while the tab is in the background): new packages appear with a "2 new bid packages are ready" note, and changes made in another tab or by the schedule show up without reloading. **Check for new bids** runs in the background and shows each source as it is read (worked, nothing new, blocked, failed with the reason), then the notices being scored and priced, then a summary. A bid's page says when the bid changed since you opened it (an addendum arrived) and offers to show the changes.
 
 ## How the automation works
 
@@ -75,7 +77,7 @@ An alert that announces an addendum ("Addendum No. 2 has been issued for ...") i
 
 ### Alert e-mails, hands-free
 
-Set `IMAP_URL` and every run reads new BC Bid / Bonfire / CivicInfo alerts straight from your mailbox:
+Connect the mailbox that receives your alerts in *Connections → Alert mailbox* (provider, address, app password, optional folder or Gmail label), press **Test connection**, then **Save**: every run then reads new BC Bid / Bonfire / CivicInfo / CanadaBuys / MERX alerts straight from it. For Gmail, turn on 2-Step Verification and create an *app password*; your normal password will not work. On a server you can set the same with environment variables instead:
 
 ```bash
 # Gmail: turn on 2-step verification, create an app password, and use it here (not your normal password).
@@ -92,7 +94,7 @@ VictoriaBid Auto never logs into portals, never works around robots.txt or bot c
 
 ## Being told when it needs you
 
-With `SMTP_URL` set, every check ends with at most one notice e-mail to you (the profile e-mail, or `NOTIFY_EMAIL`), listing only what is new since the last one:
+With sending e-mail set up (*Connections → Sending e-mail*, or `SMTP_URL`), every check ends with at most one notice e-mail to you (the profile e-mail, or `NOTIFY_EMAIL`), listing only what is new since the last one:
 
 - new bid packages ready for your approval;
 - bids closing within 72 hours that you have not approved;
@@ -101,7 +103,7 @@ With `SMTP_URL` set, every check ends with at most one notice e-mail to you (the
 
 If a source has been failing for 6 hours or more (a feed down, the mailbox password changed), the e-mail says so at the top, once per outage, because a silent failure means missed bids.
 
-Each notice is sent once per bid. Nothing goes out while the profile still has the sample address, and sample tenders are never included. Set `APP_URL` to put a link to each bid in the e-mail, or `NOTIFY=off` to stop them. *Send test e-mail* on the Profile page checks the set-up. These e-mails go only to you; nothing is sent to a buyer until you approve.
+Each notice is sent once per bid. Nothing goes out while the profile still has the sample address, and sample tenders are never included. *Connections → Notice e-mails* turns them off, sends them to another address, and adds a link to each bid (the app's address; `NOTIFY`, `NOTIFY_EMAIL`, `APP_URL` on a server). *Send test e-mail* checks the set-up. These e-mails go only to you; nothing is sent to a buyer until you approve.
 
 ## Run on a server
 
@@ -113,20 +115,21 @@ With no password the app is open to anyone who can reach it, so it listens on `1
 docker build -t victoriabid-auto .
 docker run -d --name victoriabid -p 3000:3000 \
   -e APP_PASSWORD='choose-a-long-password' \
-  -e IMAP_URL='imaps://...' -e SMTP_URL='smtps://...' -e SMTP_FROM='Your Company <you@gmail.com>' \
   -v victoriabid-data:/data --restart unless-stopped victoriabid-auto
 ```
 
-Put it behind HTTPS (Caddy, nginx, or your host's proxy) before using it over the internet; the sign-in cookie is marked secure when the proxy sends `X-Forwarded-Proto: https` (or set `COOKIE_SECURE=1`). Back up the volume (`/data/victoriabid.db`) like any other business record.
+Then sign in and follow the setup guide; connections are saved in the volume. (`-e IMAP_URL=... -e SMTP_URL=...` still works and overrides the app's settings.) Put it behind HTTPS (Caddy, nginx, or your host's proxy) before using it over the internet; the sign-in cookie is marked secure when the proxy sends `X-Forwarded-Proto: https` (or set `COOKIE_SECURE=1`). Back up the volume (`/data/victoriabid.db`) like any other business record.
 
-**Backups.** Every night at 2:17 am (and at start-up if the last copy is over a day old) the database is copied to a `backups` folder next to it (`/data/backups` in Docker), keeping the newest 14. The Profile page shows the last backup and has *Back up now*. Copy that folder off the machine too (cloud drive, USB); a copy on the same disk does not survive a disk failure. To restore, stop the app and replace the database file with a backup. `BACKUP_DIR`, `BACKUP_KEEP` and `BACKUP_CRON` (or `off`) change this.
+**Backups.** Every night at 2:17 am (and at start-up if the last copy is over a day old) the database is copied to a `backups` folder next to it (`/data/backups` in Docker), keeping the newest 14. The Profile page shows the last backup and has *Back up now*. Copy that folder off the machine too (cloud drive, USB); a copy on the same disk does not survive a disk failure. To restore, stop the app and replace the database file with a backup. *Connections → Checks & backups* changes the time and how many are kept (or `BACKUP_KEEP` and `BACKUP_CRON`, or `off`); `BACKUP_DIR` moves the folder.
+
+**Passwords saved in the app.** Mail passwords and the API key entered in *Connections* are stored encrypted (AES-256-GCM) in the database and never shown again. The key is in a `.settings-key` file next to the database (`/data/.settings-key` in Docker), or in `SETTINGS_KEY` if you set one, so a copied database or backup alone does not reveal them. Keep that file with your backups; if it is lost, enter the passwords again. Because the settings hold mail passwords, set `APP_PASSWORD` whenever the app can be reached from other devices.
 
 **Without Docker:** `npm run build`, then `APP_PASSWORD=... npx next start -H 0.0.0.0`.
 
 ## Honest limits
 
 - Pricing uses general production rates (crew-hours per acre or per item) tuned for the region. They are a starting point: check the crew-hours column the first few times and adjust your rates in the profile.
-- The rule-based reader handles typical municipal RFP wording. Unusual layouts, scanned PDFs (no text layer) and tables may be missed; the Inspector shows exactly what was extracted, and the optional AI reader (`AI_EXTRACTION=1` + `ANTHROPIC_API_KEY`) handles harder documents. RFP text is sent to the Claude API only when you turn that on.
+- The rule-based reader handles typical municipal RFP wording. Unusual layouts, scanned PDFs (no text layer) and tables may be missed; the Inspector shows exactly what was extracted, and the optional AI reader (*Connections → AI document reader*, or `AI_EXTRACTION=1` + `ANTHROPIC_API_KEY`) handles harder documents. RFP text is sent to the Claude API only when you turn that on.
 - Letters state only what your profile says. Leave a field blank and it stays out of the letter.
 - Drive times are estimated from municipality centres, not routed.
 - Portal alert e-mails carry a title, buyer, reference and closing date, not the documents, so those bids are scored on less information until you add the RFP in the Inspector.

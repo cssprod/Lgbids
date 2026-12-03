@@ -4,6 +4,8 @@ import { mkdir, readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { ZONE } from "./constants";
 import { prisma } from "./db";
+import { databasePath } from "./paths";
+import { config } from "./settings";
 
 /**
  * Nightly copy of the SQLite database (bids, packages, profile, compliance
@@ -15,16 +17,13 @@ import { prisma } from "./db";
 
 const LAST_BACKUP = "last-backup";
 
-export function databasePath(url = process.env.DATABASE_URL ?? "file:./prisma/dev.db"): string {
-  const file = url.replace(/^file:/, "").split("?")[0];
-  return path.resolve(/*turbopackIgnore: true*/ process.cwd(), file);
-}
+export { databasePath };
 
 export function backupDir(): string {
   return process.env.BACKUP_DIR ? path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.BACKUP_DIR) : path.join(/*turbopackIgnore: true*/ path.dirname(databasePath()), "backups");
 }
 
-const keep = () => Math.max(1, Number(process.env.BACKUP_KEEP) || 14);
+const keep = async () => Math.max(1, Number((await config()).BACKUP_KEEP) || 14);
 
 export interface BackupStatus {
   at: string;
@@ -51,10 +50,11 @@ export async function backupDatabase(now = new Date()): Promise<BackupStatus> {
     } finally {
       db.close();
     }
-    const pruned = backupsToPrune(await readdir(/*turbopackIgnore: true*/ dir), keep());
+    const count = await keep();
+    const pruned = backupsToPrune(await readdir(/*turbopackIgnore: true*/ dir), count);
     for (const f of pruned) await rm(path.join(/*turbopackIgnore: true*/ dir, f));
     const size = (await stat(/*turbopackIgnore: true*/ file)).size;
-    status = { at: now.toISOString(), ok: true, file, message: `Saved ${(size / 1_048_576).toFixed(1)} MB to ${file}; keeping the newest ${keep()}.` };
+    status = { at: now.toISOString(), ok: true, file, message: `Saved ${(size / 1_048_576).toFixed(1)} MB to ${file}; keeping the newest ${count}.` };
   } catch (error) {
     status = { at: now.toISOString(), ok: false, file: null, message: `Backup failed: ${error instanceof Error ? error.message : String(error)}` };
   }

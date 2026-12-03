@@ -1,13 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { config, DEFAULT_AI_MODEL } from "../settings";
 import { ExtractedRfp } from "../types";
 import { EXTRACTION_SYSTEM, extractionUserPrompt } from "./prompts";
 
-export function aiEnabled(): boolean {
-  return process.env.AI_EXTRACTION === "1" && !!process.env.ANTHROPIC_API_KEY;
+export async function aiEnabled(): Promise<boolean> {
+  const cfg = await config();
+  return cfg.AI_EXTRACTION === "1" && !!cfg.ANTHROPIC_API_KEY;
 }
-
-const MODEL = process.env.AI_MODEL ?? "claude-opus-5-5";
 /** Long RFPs are cut at this many characters; the scope and instructions are near the front. */
 const MAX_CHARS = 120_000;
 
@@ -17,11 +17,12 @@ const MAX_CHARS = 120_000;
  * back to the rule-based reader; ingestion never stops because of AI.
  */
 export async function aiExtract(args: { title: string; buyer: string; text: string }): Promise<ExtractedRfp | null> {
-  if (!aiEnabled()) return null;
+  const cfg = await config();
+  if (cfg.AI_EXTRACTION !== "1" || !cfg.ANTHROPIC_API_KEY) return null;
   try {
-    const client = new Anthropic();
+    const client = new Anthropic({ apiKey: cfg.ANTHROPIC_API_KEY });
     const response = await client.messages.parse({
-      model: MODEL,
+      model: cfg.AI_MODEL || DEFAULT_AI_MODEL,
       max_tokens: 16000,
       output_config: { effort: "low", format: zodOutputFormat(ExtractedRfp) },
       system: EXTRACTION_SYSTEM,

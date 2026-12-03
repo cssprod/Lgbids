@@ -144,35 +144,82 @@ const MAILBOX_POSITION = "alert-mailbox-position";
 /** Start of the current run of failed checks, kept until a check works again. */
 const failingSince = (s: { failingSince: Date | null }, status: string, now: Date) => (status === "error" || status === "blocked" ? (s.failingSince ?? now) : null);
 
-let running = false;
+export interface RunProgress {
+  stage: "sources" | "alerts" | "processing" | "notices" | "done";
+  sources: { key: string; name: string; state: "waiting" | "checking" | "done"; status?: string; message?: string; found?: number }[];
+  processed: number;
+  total: number;
+}
 
-export async function runIngest(trigger: "schedule" | "manual" | "startup" = "manual") {
-  if (running) return { skipped: true as const };
-  running = true;
-  const run = await prisma.ingestRun.create({ data: { trigger } });
+export type IngestResult = { skipped: true } | { skipped: false; found: number; added: number; drafted: number };
+
+// On globalThis: the scheduler (instrumentation) and server actions load separate copies of this module.
+const lock = globalThis as unknown as { vbaIngestRunning?: boolean };
+
+/**
+ * Starts a check in the background and returns as soon as it is recorded, so
+ * the page can follow its progress. `done` settles when the check finishes.
+ */
+export async function startIngest(trigger: "schedule" | "manual" | "startup" = "manual"): Promise<{ runId: string; already: boolean; done: Promise<IngestResult> }> {
+  if (lock.vbaIngestRunning) {
+    const current = await prisma.ingestRun.findFirst({ where: { status: "running" }, orderBy: { startedAt: "desc" } });
+    return { runId: current?.id ?? "", already: true, done: Promise.resolve({ skipped: true }) };
+  }
+  lock.vbaIngestRunning = true;
+  try {
+    const run = await prisma.ingestRun.create({ data: { trigger } });
+    const done = executeRun(run.id).finally(() => {
+      lock.vbaIngestRunning = false;
+    });
+    return { runId: run.id, already: false, done };
+  } catch (error) {
+    lock.vbaIngestRunning = false;
+    throw error;
+  }
+}
+
+export async function runIngest(trigger: "schedule" | "manual" | "startup" = "manual"): Promise<IngestResult> {
+  return (await startIngest(trigger)).done;
+}
+
+async function executeRun(runId: string): Promise<IngestResult> {
   const log: string[] = [];
   let found = 0, added = 0, drafted = 0, failures = 0;
+  const progress: RunProgress = { stage: "sources", sources: [], processed: 0, total: 0 };
+  const save = () => prisma.ingestRun.update({ where: { id: runId }, data: { progress: JSON.stringify(progress), found, added, drafted } }).catch(() => undefined);
+  const mark = (key: string, patch: Partial<RunProgress["sources"][number]>) => {
+    const row = progress.sources.find((r) => r.key === key);
+    if (row) Object.assign(row, patch);
+    return save();
+  };
   try {
     await ensureSources();
     const profile = await getProfile();
-    const sources = await prisma.source.findMany({ where: { enabled: true } });
+    const sources = await prisma.source.findMany({ where: { enabled: true }, orderBy: { name: "asc" } });
     const now = new Date();
     const batches: { sourceKey: string; items: RawTender[] }[] = [];
+    const direct = sources.filter((s) => s.kind !== "alerts" && connectorFor(s.kind));
+    progress.sources = direct.map((s) => ({ key: s.key, name: s.name, state: "waiting" as const }));
+    if (sources.some((s) => s.kind === "alerts")) progress.sources.push({ key: "alerts", name: "Alert e-mails", state: "waiting" });
+    await save();
 
-    for (const s of sources.filter((s) => s.kind !== "alerts")) {
-      const connector = connectorFor(s.kind);
-      if (!connector) continue;
+    for (const s of direct) {
+      const connector = connectorFor(s.kind)!;
+      await mark(s.key, { state: "checking" });
       const res = await connector({ key: s.key, name: s.name, kind: s.kind, url: s.url, buyers: parseJson(StringList, s.buyers, []) }, now);
       await prisma.source.update({ where: { key: s.key }, data: { lastRunAt: now, lastStatus: res.status, lastMessage: res.message, lastFound: res.items.length, failingSince: failingSince(s, res.status, now) } });
       log.push(`${s.name}: ${res.status} — ${res.message}`);
       if (res.status === "error" || res.status === "blocked") failures++;
       batches.push({ sourceKey: s.key, items: res.items });
+      await mark(s.key, { state: "done", status: res.status, message: res.message, found: res.items.length });
     }
 
     const alertSources = sources.filter((s) => s.kind === "alerts");
     let mailboxPosition: MailboxPosition | null = null;
     const addenda: { sourceKey: string; item: AlertItem }[] = [];
     if (alertSources.length) {
+      progress.stage = "alerts";
+      await mark("alerts", { state: "checking" });
       const saved = await prisma.appState.findUnique({ where: { key: MAILBOX_POSITION } });
       const inbox = await collectAlerts({ position: saved ? (JSON.parse(saved.value) as MailboxPosition) : null, now });
       mailboxPosition = inbox.position;
@@ -201,7 +248,13 @@ export async function runIngest(trigger: "schedule" | "manual" | "startup" = "ma
         await prisma.source.update({ where: { key: s.key }, data: { lastRunAt: now, lastStatus: status, lastMessage: message, lastFound: n, failingSince: failingSince(s, status, now) } });
       }
       log.push(`Alert e-mails: ${inbox.items.length} notices. ${inbox.summary}${problems}`);
+      const mailStatus = inbox.items.length ? "ok" : inbox.errors.length ? "error" : "empty";
+      await mark("alerts", { state: "done", status: mailStatus, message: `${inbox.summary}${problems}`, found: inbox.items.length });
     }
+
+    progress.stage = "processing";
+    progress.total = batches.reduce((n, b) => n + b.items.length, 0) + addenda.length;
+    await save();
 
     for (const batch of batches) {
       for (const item of batch.items) {
@@ -214,10 +267,14 @@ export async function runIngest(trigger: "schedule" | "manual" | "startup" = "ma
           failures++;
           log.push(`Could not process "${item.title}": ${error instanceof Error ? error.message : String(error)}`);
         }
+        progress.processed++;
+        await save();
       }
     }
 
     for (const { sourceKey, item } of addenda) {
+      progress.processed++;
+      await save();
       try {
         const r = await applyAddendumAlert(item, profile, (id, p) => analyseTender(id, p));
         if (r.matched && r.duplicate) continue;
@@ -244,16 +301,18 @@ export async function runIngest(trigger: "schedule" | "manual" | "startup" = "ma
 
     const expired = await prisma.tender.updateMany({ where: { closingAt: { lt: now }, status: { in: ["new", "ranked", "drafted"] } }, data: { status: "expired" } });
     if (expired.count) log.push(`${expired.count} tender(s) passed their closing date and left the queue.`);
+    progress.stage = "notices";
+    await save();
     log.push(await sendDigest());
 
-    await prisma.ingestRun.update({ where: { id: run.id }, data: { finishedAt: new Date(), status: failures ? "partial" : "ok", found, added, drafted, log: log.join("\n") } });
+    progress.stage = "done";
+    await prisma.ingestRun.update({ where: { id: runId }, data: { finishedAt: new Date(), status: failures ? "partial" : "ok", found, added, drafted, log: log.join("\n"), progress: JSON.stringify(progress) } });
     return { skipped: false as const, found, added, drafted };
   } catch (error) {
     log.push(`Run failed: ${error instanceof Error ? error.message : String(error)}`);
-    await prisma.ingestRun.update({ where: { id: run.id }, data: { finishedAt: new Date(), status: "failed", found, added, drafted, log: log.join("\n") } });
+    progress.stage = "done";
+    await prisma.ingestRun.update({ where: { id: runId }, data: { finishedAt: new Date(), status: "failed", found, added, drafted, log: log.join("\n"), progress: JSON.stringify(progress) } });
     throw error;
-  } finally {
-    running = false;
   }
 }
 

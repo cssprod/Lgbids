@@ -1,4 +1,5 @@
 import { parseAlertEmail, readAlertInbox, type AlertItem } from "./alerts";
+import { config } from "../settings";
 import { createImapMailbox, mailboxConfig, type AlertMailbox, type MailboxPosition } from "./mailbox";
 
 /**
@@ -24,12 +25,13 @@ export interface IntakeDeps {
   now?: Date;
 }
 
-export function defaultMailbox(): AlertMailbox | null {
-  const config = mailboxConfig();
-  return config ? createImapMailbox(config) : null;
+/** The alert mailbox from Connections (or IMAP_URL); null when none is set up. */
+export async function defaultMailbox(): Promise<AlertMailbox | null> {
+  const settings = mailboxConfig(await config());
+  return settings ? createImapMailbox(settings) : null;
 }
 
-export async function collectAlerts({ readFolder = readAlertInbox, mailbox = defaultMailbox(), position = null, now = new Date() }: IntakeDeps = {}): Promise<AlertIntake> {
+export async function collectAlerts({ readFolder = readAlertInbox, mailbox, position = null, now = new Date() }: IntakeDeps = {}): Promise<AlertIntake> {
   const items: AlertItem[] = [];
   const errors: string[] = [];
   const parts: string[] = [];
@@ -46,6 +48,14 @@ export async function collectAlerts({ readFolder = readAlertInbox, mailbox = def
     errors.push(`Inbox folder: ${error instanceof Error ? error.message : String(error)}`);
   }
 
+  if (mailbox === undefined) {
+    try {
+      mailbox = await defaultMailbox();
+    } catch (error) {
+      mailbox = null;
+      errors.push(`Mailbox: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
   if (mailbox) {
     try {
       const res = await mailbox.fetchNew(position, now);

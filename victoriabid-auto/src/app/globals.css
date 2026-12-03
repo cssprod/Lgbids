@@ -83,6 +83,14 @@
   body { @apply bg-background text-foreground antialiased; font-feature-settings: "tnum" 1; }
 }
 
+@keyframes enter {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@utility animate-enter {
+  animation: enter 0.25s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

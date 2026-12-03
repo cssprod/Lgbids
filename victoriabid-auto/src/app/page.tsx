@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, FileCheck2, Mail, RefreshCw, ShieldAlert, Upload } from "lucide-react";
-import { prepareAnywayAction, restoreAction, runNowAction } from "@/app/actions";
+import { redirect } from "next/navigation";
+import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, FileCheck2, Mail, ShieldAlert, Upload } from "lucide-react";
+import { prepareAnywayAction, restoreAction } from "@/app/actions";
 import { ActionButton } from "@/components/action-button";
 import { Countdown, DecisionBadge, ScoreRing } from "@/components/bid-bits";
+import { LiveCheck } from "@/components/live";
+import { SetupChecklist } from "@/components/setup";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,30 +13,27 @@ import { LOCALITY_BY_KEY } from "@/lib/constants";
 import { formatLocal } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { packageView, tenderView } from "@/lib/packages";
+import { liveStatus } from "@/lib/live";
 import { getProfile, isSampleProfile } from "@/lib/profile";
+import { setupChecklist } from "@/lib/setup";
 import { cad, cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 const METHOD_LABEL: Record<string, string> = { email: "E-mail", bonfire: "Bonfire upload", bcbid: "BC Bid upload", portal: "Portal upload", hardcopy: "Hard copy", unknown: "Method not stated" };
 
-function ago(date: Date): string {
-  const min = Math.round((Date.now() - date.getTime()) / 60_000);
-  if (min < 1) return "just now";
-  if (min < 60) return `${min} min ago`;
-  const h = Math.round(min / 60);
-  return h < 24 ? `${h} h ago` : formatLocal(date);
-}
-
 export default async function QueuePage({ searchParams }: { searchParams: Promise<{ passed?: string }> }) {
   const { passed } = await searchParams;
-  const profile = await getProfile();
-  const [ready, approved, others, passedRows, lastRun, sources, filteredCount] = await Promise.all([
+  const [profile, setup] = await Promise.all([getProfile(), setupChecklist()]);
+  // Very first visit with the sample profile: start in the setup guide.
+  if (!setup.record && setup.sampleProfile) redirect("/setup");
+  const showSetup = !!setup.record && !setup.record.finished && !setup.record.dismissed && setup.items.some((i) => !i.done && !i.skipped && i.key !== "finish");
+  const [ready, approved, others, passedRows, live, sources, filteredCount] = await Promise.all([
     prisma.tender.findMany({ where: { status: "drafted", bidPackage: { status: "draft" } }, include: { bidPackage: true }, orderBy: [{ score: "desc" }, { closingAt: "asc" }] }),
     prisma.tender.findMany({ where: { status: "approved" }, include: { bidPackage: true }, orderBy: { closingAt: "asc" } }),
     prisma.tender.findMany({ where: { status: "ranked" }, orderBy: [{ score: "desc" }] }),
     prisma.tender.findMany({ where: { status: "passed" }, orderBy: { updatedAt: "desc" }, take: 10 }),
-    prisma.ingestRun.findFirst({ orderBy: { startedAt: "desc" } }),
+    liveStatus(),
     prisma.source.findMany({ where: { enabled: true } }),
     prisma.tender.count({ where: { status: "filtered" } }),
   ]);
@@ -44,22 +44,14 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Approval Queue</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {ready.length === 0 ? "Nothing waiting for you." : `${ready.length} bid package${ready.length === 1 ? " is" : "s are"} priced, written and waiting for your approval.`}
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-1">
-          <ActionButton action={runNowAction} variant="outline" size="sm" pendingLabel="Checking sources…">
-            <RefreshCw aria-hidden /> Check for new bids
-          </ActionButton>
-          <p className="text-xs text-muted-foreground">
-            {lastRun ? <>Last check {ago(lastRun.startedAt)} · {lastRun.status === "running" ? "running now" : `${lastRun.found} notices, ${lastRun.added} new`}</> : "First check starts a few seconds after the server starts."}
-          </p>
-        </div>
-      </div>
+      <LiveCheck initial={live}>
+        <h1 className="text-2xl font-semibold tracking-tight">Approval Queue</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {ready.length === 0 ? "Nothing waiting for you." : `${ready.length} bid package${ready.length === 1 ? " is" : "s are"} priced, written and waiting for your approval.`}
+        </p>
+      </LiveCheck>
+
+      {showSetup && <SetupChecklist items={setup.items} sampleBids={setup.sampleBids} />}
 
       {passedTender && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm">
@@ -68,12 +60,12 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
         </div>
       )}
 
-      {isSampleProfile(profile) && (
+      {isSampleProfile(profile) && !showSetup && (
         <div className="flex gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
           <p>
             You are looking at <strong>sample tenders and a sample company profile</strong>. Enter your real company details, rates and certifications in{" "}
-            <Link href="/profile" className="font-medium text-primary underline-offset-4 hover:underline">Company Profile &amp; Rules</Link>, then turn off the sample source. Letters only ever state what your profile says.
+            <Link href="/setup" className="font-medium text-primary underline-offset-4 hover:underline">the setup guide</Link> (or Company Profile &amp; Rules), then clear the sample bids. Letters only ever state what your profile says.
           </p>
         </div>
       )}
@@ -83,7 +75,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
           { label: "Ready for approval", value: String(ready.length) },
           { label: "Value of ready bids", value: cad(pipelineValue) },
           { label: "Approved, to submit", value: String(toSubmit.length) },
-          { label: "Sources", value: unhealthy.length ? `${unhealthy.length} need attention` : `${sources.length} healthy`, href: "/profile#sources", warn: unhealthy.length > 0 },
+          { label: "Sources", value: unhealthy.length ? `${unhealthy.length} need attention` : `${sources.length} healthy`, href: "/profile?tab=sources", warn: unhealthy.length > 0 },
         ].map((s) => (
           <Card key={s.label} className="px-4 py-3">
             <dt className="text-xs text-muted-foreground">{s.label}</dt>
